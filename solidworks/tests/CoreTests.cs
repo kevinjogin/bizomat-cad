@@ -206,6 +206,29 @@ namespace OpenSketch.Sw.Tests
 
     public class BridgeClientTests
     {
+        [Fact]
+        public void OffersTls12WhereNetFrameworkWouldOfferOnlyOldTls()
+        {
+            var before = ServicePointManager.SecurityProtocol;
+            try
+            {
+                // what .NET Framework offers inside SOLIDWORKS: SSL 3 and TLS 1.0 (48 | 192)
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)192;
+                BridgeClient.DefaultHandler().Dispose();
+                Assert.True((ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) != 0);
+                Assert.True(((int)ServicePointManager.SecurityProtocol & 192) != 0); // nothing taken away
+
+                // the Windows default is left to Windows
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.SystemDefault;
+                BridgeClient.EnsureModernTls();
+                Assert.Equal(SecurityProtocolType.SystemDefault, ServicePointManager.SecurityProtocol);
+            }
+            finally
+            {
+                ServicePointManager.SecurityProtocol = before;
+            }
+        }
+
         /// <summary>A fake OpenSketch server: hello, two commands, then a "replaced" stop.</summary>
         sealed class FakeServer : HttpMessageHandler
         {

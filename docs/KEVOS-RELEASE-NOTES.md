@@ -1,5 +1,12 @@
 # BIZOMAT CAD Automation for SOLIDWORKS release notes (CADOS for SOLIDWORKS in 0.12, KEVOS Bridge up to 0.11)
 
+## 0.13.2 (BIZOMAT CAD Automation for SOLIDWORKS)
+
+- The direct link works with https://bizomat.ai/cad. Inside SOLIDWORKS, .NET Framework offered only TLS 1.0, which
+  bizomat.ai refuses, so Connect failed with "Authentication failed because the remote party has closed the transport
+  stream". The add-in and the Companion now add TLS 1.2 when Windows would not offer it; the Windows default is kept
+  where it is set. This matters when the Companion cannot run, for example when Smart App Control blocks it.
+
 ## 0.13.1 (BIZOMAT CAD Automation for SOLIDWORKS)
 
 - Pause and resume take effect at once. The Companion now tells CAD Automation as soon as you pause or resume it,

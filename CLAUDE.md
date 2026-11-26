@@ -11,7 +11,7 @@ calls the `sw_` MCP tools; the server checks each sketch and feature with OpenSk
 kernel, queues the work, and the OpenSketch add-in in SOLIDWORKS (`solidworks/`, C#) fetches it over outgoing HTTPS
 and makes native SOLIDWORKS features. A home page sets it up. License: AGPL-3.0-only.
 
-BIZOMAT CAD Automation for SOLIDWORKS (0.13.1; CADOS for SOLIDWORKS in 0.12, KEVOS Bridge up to 0.11) builds on it: the server is the CADOS gateway; each
+BIZOMAT CAD Automation for SOLIDWORKS (0.13.2; CADOS for SOLIDWORKS in 0.12, KEVOS Bridge up to 0.11) builds on it: the server is the CADOS gateway; each
 Windows computer runs the native CADOS add-in (COM `ISwAddin`, Tools > Add-Ins > CADOS, CADOS tab, menu and task pane)
 and the KEVOS Companion (tray app, starts with Windows, registered by pairing) which holds a signed outbound link to the
 gateway and hands commands to the add-in over a local named pipe; one MSI ("CADOS for SOLIDWORKS") installs both.
@@ -81,7 +81,7 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   (secrets CLOUDFLARE_API_TOKEN, FLY_CADOS_TOKEN; app fixed to cados). Python pins live in requirements.txt (image) and
   requirements-dev.txt (CI), with hashes.
 
-## Current state (v0.8 server, BIZOMAT CAD Automation for SOLIDWORKS 0.13.1)
+## Current state (v0.8 server, BIZOMAT CAD Automation for SOLIDWORKS 0.13.2)
 
 - KEVOS registered computers (`devicebridge.py`, router included in `server.py`): pairing (`/v2/devices/pair/*`, the
   signed-in page `/devices/pair`), device proofs (`Authorization: KEVOS-Device <JWS>`, ES256 by the computer's
@@ -304,7 +304,7 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   failed with the reason; the first thing to run on a new PC. Tests run it against SimSW, a stand-in add-in built
   on the kernel and mate solver.
 - Add-in (`solidworks/`, .NET Framework 4.8 x64, SOLIDWORKS 2022 interop embedded; version in
-  `Directory.Build.props`, 0.13.1: the Companion's pause and resume fix): Core (Json, Geom, SketchPlan, BridgeClient; Bridge2: Crypto (ES256 JWS, JWK),
+  `Directory.Build.props`, 0.13.2: TLS 1.2 for the direct link inside SOLIDWORKS; 0.13.1: the Companion's pause and resume fix): Core (Json, Geom, SketchPlan, BridgeClient; Bridge2: Crypto (ES256 JWS, JWK),
   Wire (ids, times, 4-byte-length frames), ReplayGuard, PipeLink (the add-in's pipe client: reader thread for pings and
   cancels, one worker for commands, outbox across reconnects, at-most-once by command id), CloudLink and
   CompanionEngine (the Companion's core: signed long poll, verification, routing to a SOLIDWORKS session, spool,
@@ -511,6 +511,12 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   `CompanionEngine.SetPaused`), so the gateway sees a resume within about 0.5 s. Before, it waited for the poll (up to
   25 s), the AI's commands were refused as PAUSED meanwhile, and `tests/test_bridge_e2e.py` failed about one run in
   three; the test now requires pause and resume to be seen within 5 s.
+- 27 Nov 2026, the owner's PC: Windows' Application Control (Smart App Control) blocked KEVOS.Companion.exe ("An
+  Application Control policy has blocked this file"; it ignores the self-signed development certificate), so the
+  computer went offline, and the direct link in SOLIDWORKS failed its TLS handshake: .NET Framework inside SLDWORKS.exe
+  offers only SSL 3 and TLS 1.0 unless the registry says otherwise. 0.13.2 adds TLS 1.2 itself
+  (`BridgeClient.EnsureModernTls`, used by every HTTP client of the add-in and the Companion). The Companion stays
+  blocked under Smart App Control until the installer has a commercial signature (docs/KEVOS-SIGNING.md).
 - On the owner's PC (15 Nov 2026): 0.13.0 upgraded in place to the CI-built 0.13.1 (same device id, still paired, the
   Companion reported 0.13.1 and online).
 - First run in a real SOLIDWORKS (15 Nov 2026, 23:10 to 23:45 UTC; SOLIDWORKS 2022 SP5, 30.5.0, on the owner's PC, add-in
