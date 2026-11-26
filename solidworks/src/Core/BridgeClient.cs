@@ -54,8 +54,30 @@ namespace OpenSketch.Sw.Core
             http.DefaultRequestHeaders.UserAgent.ParseAdd("OpenSketch-SOLIDWORKS/" + (J.Str(hello, "version") ?? "0"));
         }
 
+        /// <summary>
+        /// Adds TLS 1.2 to the protocols .NET Framework offers, when it would not offer it. Inside SOLIDWORKS (a native
+        /// program, not built for .NET 4.7 or later) .NET Framework 4.8 offers only SSL 3 and TLS 1.0 unless the
+        /// computer's registry says otherwise, and bizomat.ai refuses both: the direct link then failed with
+        /// "Authentication failed because the remote party has closed the transport stream". The system default (the
+        /// Windows choice, TLS 1.3 included where Windows has it) is left as it is, and nothing is taken away, so other
+        /// add-ins in the same SOLIDWORKS keep what they had.
+        /// </summary>
+        public static void EnsureModernTls()
+        {
+            try
+            {
+                var now = ServicePointManager.SecurityProtocol;
+                if (now != SecurityProtocolType.SystemDefault && (now & SecurityProtocolType.Tls12) == 0)
+                    ServicePointManager.SecurityProtocol = now | SecurityProtocolType.Tls12;
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         public static HttpMessageHandler DefaultHandler()
         {
+            EnsureModernTls();
             var h = new HttpClientHandler();
             try
             {
