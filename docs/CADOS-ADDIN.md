@@ -55,8 +55,8 @@ the MCP tools, the API and the device protocol are unchanged.
 
 1. Bump `<Version>` in `solidworks/Directory.Build.props` (add-in, Companion and MSI share it; an MSI upgrade needs a
    higher version). Add the release notes to `docs/KEVOS-RELEASE-NOTES.md`.
-2. Merge to `main`. `solidworks.yml` replaces the `bridge-latest` pre-release with the new MSI (versioned and stable
-   names, SHA-256 files, `release.json`). The repositories are private, so that release is for the owner: download the
+2. Merge to `main`. `solidworks.yml` publishes the new MSI once as the release `bridge-v<version>` (versioned and
+   stable names, SHA-256 files, `release.json`; releases here are immutable, so each version is published once under its own tag and never replaced). The repositories are private, so that release is for the owner: download the
    MSI from it (signed in to GitHub), or build it on Windows with `installer\build.ps1`. Then publish it with
    `.\cloudflare.ps1 publish installer -File <msi>`. That puts it on https://bizomat.ai/downloads/cad/ with its
    SHA-256, and writes the release record the Download button and the Companions read.
