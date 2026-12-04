@@ -109,7 +109,13 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   after 100 s of silence). Tests read answers with `tests/mcp_reply.rpc`.
 - OAuth (`mcpauth.py`): `RESOURCES` maps both paths to "CADOS" with their own protected-resource metadata; a
   token from either works on both; one connection per person and app. DCR, client metadata documents (fetched with
-  `safefetch.py`: public https only, pinned address), PKCE S256, refresh rotation, revoke.
+  `safefetch.py`: public https only, pinned address), PKCE S256, refresh rotation, revoke. Since 4 Dec 2026 the server
+  metadata no longer claims `client_id_metadata_document_supported` (`cimd_advertised()`, back on with
+  `OPENSKETCH_CIMD_ADVERTISE=1`): Claude chose its document when claimed, and claude.ai's Cloudflare answered the fetch
+  from Fly's Sydney addresses (the work Machine of the Fly app `bizomat`, where CAD runs since that day) with a bot
+  challenge (403), so nobody could connect Claude; without the claim it registers itself (DCR, no fetch). A document
+  address sent anyway is still accepted, and a failed fetch names the site that refused
+  (`tests/test_mcp_oauth.py`, `test_a_metadata_document_behind_a_bot_challenge`).
 - Sign-in (`auth.py`, `accounts.py`, `oauth.py`, `bizomat_id.py`): accounts with scrypt passwords, invites, Google sign-in (secret
   encrypted with `secretbox.py`), Sign in with BIZOMAT (14 Nov 2026: CAD is the client `cad` of the BIZOMAT sign-in
   provider in kevinjogin/bizomat-site, `apps/work/src/worker/company/id-provider.ts`; OAuth code with PKCE S256, the
