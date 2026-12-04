@@ -424,6 +424,9 @@ def test_apps_that_describe_themselves_with_a_metadata_url(monkeypatch, app):
     monkeypatch.setattr(httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
     monkeypatch.setattr(safefetch, "resolve_public", lambda host, port: "93.184.215.14")
     mcpauth._cimd.clear()
+    # not claimed by default (an app would then use a document this server cannot always fetch); still accepted
+    assert app.get("/.well-known/oauth-authorization-server").json()["client_id_metadata_document_supported"] is False
+    monkeypatch.setenv("OPENSKETCH_CIMD_ADVERTISE", "1")
     assert app.get("/.well-known/oauth-authorization-server").json()["client_id_metadata_document_supported"] is True
     owner = _owner()
     tok = _connect(owner, app, {"client_id": url}, redirect="https://chatgpt.example/connector_platform_oauth_redirect")
@@ -449,3 +452,33 @@ def test_apps_that_describe_themselves_with_a_metadata_url(monkeypatch, app):
     mcpauth._cimd.clear()
     assert owner.get("/oauth/authorize", params={**bad, "client_id": "https://internal.example/c.json",
                                                  "redirect_uri": "https://internal.example/cb"}, follow_redirects=False).status_code == 400
+
+
+def test_a_metadata_document_behind_a_bot_challenge(monkeypatch, app):
+    """4 Dec 2026: claude.ai answered this server's fetch of Claude's document with a Cloudflare challenge (403) from
+    Fly's Sydney addresses, so nobody could connect Claude. The server no longer claims to accept documents, so Claude
+    registers itself (no fetch); an app that sends a document address anyway is told which site refused."""
+    import httpx
+    from opensketch import safefetch
+    url = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+    real = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(
+        lambda r: httpx.Response(403, headers={"cf-mitigated": "challenge"}, text="Just a moment...")), **kw))
+    monkeypatch.setattr(safefetch, "resolve_public", lambda host, port: "160.79.104.10")
+    monkeypatch.delenv("OPENSKETCH_CIMD_ADVERTISE", raising=False)
+    mcpauth._cimd.clear()
+    meta = app.get("/.well-known/oauth-authorization-server").json()
+    assert meta["client_id_metadata_document_supported"] is False and meta["registration_endpoint"].endswith("/oauth/register")
+    owner = _owner()
+    page = owner.get("/oauth/authorize", params={"response_type": "code", "client_id": url, "code_challenge": "x" * 43,
+                                                 "code_challenge_method": "S256",
+                                                 "redirect_uri": "https://claude.ai/api/mcp/auth_callback"}, follow_redirects=False)
+    assert page.status_code == 400 and b"from claude.ai" in page.content and b"registers itself" in page.content
+    # what Claude does without the claim: registers, then signs in and works, with no fetch at all
+    tok = _connect(owner, app, _register(app))
+    assert _mcp(app, tok["access_token"], "tools/list").status_code == 200
+    # an unknown registered id keeps the general message
+    page = owner.get("/oauth/authorize", params={"response_type": "code", "client_id": "osc_unknown", "code_challenge": "x" * 43,
+                                                 "code_challenge_method": "S256",
+                                                 "redirect_uri": "https://claude.ai/api/mcp/auth_callback"}, follow_redirects=False)
+    assert page.status_code == 400 and b"does not know this app" in page.content
