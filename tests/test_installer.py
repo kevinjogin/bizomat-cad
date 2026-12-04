@@ -10,7 +10,9 @@ and the add-in compiled against the SOLIDWORKS 2022 interop by solidworks.yml on
 - the logo the add-in and the Companion draw is the brand's own (the paths shared/brand/build.mjs generates);
 - development signing (installer/sign-development.ps1, docs/BIZOMAT-DEV-SIGNING.md) signs every binary of BIZOMAT's own
   that the MSI holds, then the MSI, with SHA-256, and never exports a private key; the repository holds no private
-  key; the original installer backup is byte for byte what was released."""
+  key; the original installer backup is byte for byte what was released;
+- the release workflow publishes each version once under its own tag and never deletes or recreates a release
+  (releases here are immutable)."""
 import hashlib
 import re
 import subprocess
@@ -276,3 +278,19 @@ def test_the_installer_on_the_volume_is_served_whole_under_cad(tmp_path, monkeyp
     # the pages link the checksum this server answers for, under /cad
     page = c.get("/cad/docs", headers={"host": "bizomat.ai"}).text
     assert 'href="/cad/download/solidworks.sha256"' in page and "downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256" not in page
+
+
+def test_releases_are_published_once_per_version_and_never_replaced():
+    """Releases in this repository are immutable: a published release can never be replaced and its tag name never
+    used again. Deleting and recreating a floating release (addin-latest, bridge-latest) failed on 26 Nov 2026, which
+    left 0.13.2 unpublished. So each version is published once, as addin-v<version> and bridge-v<version>, after
+    checking it is not published already; nothing deletes a release."""
+    wf = (ROOT / ".github" / "workflows" / "solidworks.yml").read_text()
+    assert "gh release delete" not in wf and "--cleanup-tag" not in wf
+    assert "addin-latest" not in wf.split("name: SOLIDWORKS add-in")[1].split("#")[0]
+    steps = re.findall(r"gh release create \"(\$tag)\"", wf)
+    assert len(steps) == 2, "both the add-in package and the installer are published under a computed tag"
+    assert 'tag="addin-v$version"' in wf and 'tag="bridge-v$version"' in wf
+    assert wf.count('if gh release view "$tag"') == 2, "each publish first checks that the version is not published yet"
+    for block in wf.split("gh release create")[1:]:
+        assert "--target \"$GITHUB_SHA\"" in block.split("--notes")[0]

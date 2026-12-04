@@ -293,8 +293,9 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   remake. The add-in is 0.10.0
   (`solidworks/Directory.Build.props`; bump it whenever the add-in learns a command). Its hello sends its version and
   the DLL's path; `swbridge.addin_too_old` makes sw_create_drawing, the dwg/dxf/slddrw exports and sw_status
-  (`update_needed`) say which add-in is loaded and how to update, before anything is sent. `solidworks.yml` replaces
-  the `addin-latest` GitHub release with every main build (private: for the owner). The update message points at
+  (`update_needed`) say which add-in is loaded and how to update, before anything is sent. `solidworks.yml` publishes
+  each new version once as the release `addin-v<version>` (since 4 Dec 2026: releases here are immutable, so each version is published once under its own tag and never replaced; the floating
+  `addin-latest` failed on 26 Nov 2026 and is gone). The update message points at
   `swbridge.addin_download()`: `OPENSKETCH_ADDIN_URL`, else this server's own package (`/api/sw/download`).
 - Drawing API (0.10.0; `sw_get_drawing`, `sw_edit_drawing` in `sw_tools.py`, `solidworks/src/Addin/DrawingEdits.cs`):
   read the sheet, views (type, orientation, scale, outline in sheet mm, display, dimension count, model) and title
@@ -332,7 +333,7 @@ byte for byte the CI build's apart from the signatures, and its text files apart
 - Installer (`installer/KEVOS-Bridge.wxs`, `installer/build.ps1`): WiX 5 per-machine x64 MSI "BIZOMAT CAD Automation for
   SOLIDWORKS" (UpgradeCode unchanged: upgrades CADOS for SOLIDWORKS and KEVOS Bridge), `BIZOMAT-CAD-Automation-<version>-x64.msi`
   plus the stable `BIZOMAT-CAD-Automation-x64.msi` (and `CADOS-for-SOLIDWORKS-x64.msi`, the 0.12 stable name, as a copy); built and (with secrets) signed by the `installer` job in `solidworks.yml` on Windows;
-  releases `bridge-latest` and `bridge-v<version>` (private: the owner downloads from there). Public copies are on
+  release `bridge-v<version>`, once per version (a pre-release while unsigned; `bridge-latest` stays at 0.13.1). Public copies are on
   bizomat.ai: `tools/laptop/cloudflare.ps1 publish installer -File <msi>` puts the versioned and stable names and their
   `.sha256` files in the R2 bucket `bizomat-downloads` (the website Worker serves `/downloads/`). It also writes the
   release record as `/downloads/cad/release.json` and as CAD's `bridge-release.json` in R2. `build.ps1`'s `release.json`

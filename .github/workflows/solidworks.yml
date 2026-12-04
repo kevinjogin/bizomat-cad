@@ -1,6 +1,12 @@
 # Builds and tests the SOLIDWORKS add-in (solidworks/) on every push or pull request that touches it, and keeps
-# the zip as a build artifact (Actions > the run > Artifacts > OpenSketch-SOLIDWORKS). On main it also replaces the
-# "addin-latest" release, so the newest add-in is always at Releases > OpenSketch for SOLIDWORKS (latest).
+# the zip as a build artifact (Actions > the run > Artifacts > OpenSketch-SOLIDWORKS). On main it publishes each new
+# version once: the add-in package as release addin-v<version> and the installer as release bridge-v<version>.
+#
+# Releases in this repository are immutable (Settings > General > Releases): a published release can never be changed
+# or replaced, and its tag name can never be used again, even after the release is deleted. So nothing here deletes or
+# recreates a release (the floating addin-latest and bridge-latest of before 4 Dec 2026 failed on 26 Nov 2026: "tag_name
+# was used by an immutable release"; bridge-latest stays at 0.13.1). A build of a version already published publishes
+# nothing: bump <Version> in solidworks/Directory.Build.props for a new release (tests/test_installer.py).
 name: SOLIDWORKS add-in
 
 on:
@@ -20,7 +26,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # the addin-latest release on main
+      contents: write   # the addin-v<version> release on main
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -34,21 +40,26 @@ jobs:
         with:
           name: OpenSketch-SOLIDWORKS
           path: solidworks/dist/OpenSketch-SOLIDWORKS
-      - name: Publish the add-in as the addin-latest release (main only)
+      - name: Publish the add-in package once per version, as release addin-v<version> (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd solidworks/dist && zip -qr ../../OpenSketch-SOLIDWORKS.zip OpenSketch-SOLIDWORKS && cd ../..
           version=$(grep -o '<Version>[^<]*' solidworks/Directory.Build.props | cut -d'>' -f2)
-          gh release delete addin-latest --yes --cleanup-tag || true
-          gh release create addin-latest OpenSketch-SOLIDWORKS.zip --target "$GITHUB_SHA" \
-            --title "BIZOMAT CAD Automation for SOLIDWORKS: manual add-in package (latest)" \
+          tag="addin-v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag is already published (releases here are immutable): nothing to publish. Bump <Version> for a new one."
+            exit 0
+          fi
+          cd solidworks/dist && zip -qr ../../OpenSketch-SOLIDWORKS.zip OpenSketch-SOLIDWORKS && cd ../..
+          gh release create "$tag" OpenSketch-SOLIDWORKS.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "BIZOMAT CAD Automation for SOLIDWORKS $version: manual add-in package" \
             --notes "BIZOMAT CAD Automation add-in $version for manual installation, built from ${GITHUB_SHA::7}. Most people should use the installer instead: https://bizomat.ai/cad/download/solidworks. Manual route: close SOLIDWORKS, unzip into your add-in folder (replace all files), run OpenSketchSW.exe and click Install for me, then reopen SOLIDWORKS."
 
   # BIZOMAT CAD Automation for SOLIDWORKS installer (installer/; BIZOMAT-CAD-Automation-*.msi, and the 0.12 stable name CADOS-for-SOLIDWORKS-x64.msi as a copy): the MSI needs Windows (WiX Toolset 5). Signed when the repository has the
   # secrets KEVOS_SIGN_PFX_BASE64 (a code-signing .pfx, base64) and KEVOS_SIGN_PASSWORD; otherwise an UNSIGNED test MSI.
-  # Every run keeps it as an artifact; main replaces the bridge-latest release; a tag bridge-v<version> makes a release.
+  # Every run keeps it as an artifact; main publishes release bridge-v<version> once per version (above); pushing a tag
+  # bridge-v<version> by hand publishes that release too, if it is not published yet.
   installer:
     runs-on: windows-latest
     needs: build
@@ -87,16 +98,21 @@ jobs:
         with:
           name: BIZOMAT-CAD-Automation-MSI
           path: installer/out
-      - name: Publish (bridge-latest on main, bridge-v<version> on a tag)
+      - name: Publish the installer once per version, as release bridge-v<version>
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/bridge-v'))
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version=$(grep -o '<Version>[^<]*' solidworks/Directory.Build.props | cut -d'>' -f2)
-          tag=bridge-latest
+          tag="bridge-v$version"
           case "$GITHUB_REF" in refs/tags/bridge-v*) tag=${GITHUB_REF#refs/tags/};; esac
-          if [ "$tag" = bridge-latest ]; then gh release delete bridge-latest --yes --cleanup-tag || true; fi
-          gh release create "$tag" installer/out/*.msi installer/out/*.sha256 installer/out/release.json --target "$GITHUB_SHA" \
-            --title "BIZOMAT CAD Automation for SOLIDWORKS $version" $( [ "$tag" = bridge-latest ] && echo --prerelease ) \
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag is already published (releases here are immutable): nothing to publish. Bump <Version> for a new one."
+            exit 0
+          fi
+          # an unsigned test build (no signing secret) is published as a pre-release
+          pre=""; if ls installer/out/*UNSIGNED*.msi >/dev/null 2>&1; then pre=--prerelease; fi
+          gh release create "$tag" installer/out/*.msi installer/out/*.sha256 installer/out/release.json --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "BIZOMAT CAD Automation for SOLIDWORKS $version" $pre \
             --notes "BIZOMAT CAD Automation for SOLIDWORKS $version, built from ${GITHUB_SHA::7}. Install once per Windows computer that runs SOLIDWORKS; see https://bizomat.ai/cad/docs#install. Check the SHA-256 against the .sha256 file. A file named UNSIGNED is an unsigned test build."

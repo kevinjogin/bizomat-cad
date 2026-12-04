@@ -298,9 +298,11 @@ on a Cloudflare domain. Neither touches `bizomat`.
   computer with a self-signed `CN=BIZOMAT Development` certificate from its certificate store
   (`installer/sign-development.ps1`, [docs/BIZOMAT-DEV-SIGNING.md](docs/BIZOMAT-DEV-SIGNING.md)). Only the public
   certificate (`installer/signing/BIZOMAT-Development.cer`) is in the repository.
-- **Releases (private, for the owner):** a push to `main` that changes `solidworks/` or `installer/` replaces the
-  `addin-latest` and `bridge-latest` releases; a tag `bridge-v<version>` makes a versioned release. The tags
-  `addin-latest` and `bridge-latest` were copied from CADOS. The release files of `jogkev-creator/CADOS` stay there;
+- **Releases:** a push to `main` that changes `solidworks/`, `installer/` or the workflow publishes a new version once,
+  as the releases `addin-v<version>` (the add-in package) and `bridge-v<version>` (the installer; a pre-release while it
+  is unsigned); a build of a version already published publishes nothing, so bump `<Version>` for a new release. Since
+  4 Dec 2026 (releases here are immutable, so each version is published once under its own tag and never replaced: deleting and recreating the floating `addin-latest` and `bridge-latest` failed on
+  26 Nov 2026). `bridge-latest` stays at 0.13.1; `addin-latest` is gone. Both were copied from CADOS. The release files of `jogkev-creator/CADOS` stay there;
   the 0.13.0 MSI it released is also in `backups/installer/original/2026-11-07` (same SHA-256).
 - **Public downloads:** `tools/laptop/cloudflare.ps1 publish installer -File <msi>` copies the MSI, its checksum and
   the release record to bizomat.ai downloads (R2 bucket `bizomat-downloads`). Signed-in people download through
