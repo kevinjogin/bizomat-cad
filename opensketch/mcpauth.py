@@ -171,6 +171,15 @@ def protected_resource(headers: dict, path: str = "/mcp") -> dict:
 
 
 
+def cimd_advertised() -> bool:
+    """Whether the server metadata says it accepts Client ID Metadata Documents. Off by default (4 Dec 2026): an AI app
+    that sees it (Claude) then identifies itself by its document's address, which this server must fetch, and
+    claude.ai's Cloudflare answered that fetch from Fly's Sydney addresses with a bot challenge (403), so nobody could
+    connect. Without it the app registers itself (/oauth/register, which needs no fetch). A document address an app
+    sends anyway is still accepted (client() below). OPENSKETCH_CIMD_ADVERTISE=1 turns the claim back on."""
+    return os.environ.get("OPENSKETCH_CIMD_ADVERTISE", "").strip() == "1"
+
+
 def server_metadata(headers: dict) -> dict:
     b = base_url(headers)
     return {"issuer": b, "authorization_endpoint": b + "/oauth/authorize", "token_endpoint": b + "/oauth/token",
@@ -180,7 +189,7 @@ def server_metadata(headers: dict) -> dict:
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": ["none", "client_secret_post", "client_secret_basic"],
             "revocation_endpoint_auth_methods_supported": ["none", "client_secret_post", "client_secret_basic"],
-            "authorization_response_iss_parameter_supported": True, "client_id_metadata_document_supported": True,
+            "authorization_response_iss_parameter_supported": True, "client_id_metadata_document_supported": cimd_advertised(),
             "service_documentation": b + "/privacy"}
 
 
@@ -464,8 +473,13 @@ def check_authorize(params: dict, headers: dict) -> tuple[dict, dict]:
     """Validate an authorization request. Every problem raises OAuthError and is shown as a page, never sent to the
     return address: anyone can register a client with any https return address, so an error redirect would let a
     link on this site bounce a signed-in person to any site (real apps always send a valid request)."""
-    rec = client(params.get("client_id", ""), fetch=False)
+    cid = params.get("client_id", "")
+    rec = client(cid, fetch=False)
     if rec is None:
+        if isinstance(cid, str) and cid.startswith("https://") and _cimd_url_ok(cid):
+            raise OAuthError("invalid_client", f"CAD Automation could not read this app's details from {urlsplit(cid).hostname} (that site "
+                                               "refused or did not answer). Remove the connector in your AI app and add it again: it then "
+                                               "registers itself here instead.")
         raise OAuthError("invalid_client", "CAD Automation does not know this app, or could not read its details. Remove the connector in your AI app and add it again.")
     redirect = params.get("redirect_uri") or (rec["redirect_uris"][0] if len(rec["redirect_uris"]) == 1 else "")
     if redirect not in rec["redirect_uris"]:
