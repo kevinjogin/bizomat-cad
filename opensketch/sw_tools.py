@@ -68,8 +68,33 @@ Workflow:
 - sw_add_features writes features in the CAD Automation feature format (below): sketches with entities, relations and
   dimensions, then extrudes, revolves, sweeps, lofts, holes, fillets, chamfers, shells, drafts, mirrors,
   patterns and planes. Feature ids are yours for that call; to point at features already in the file, use their
-  SOLIDWORKS names ("Sketch3", "Boss-Extrude1", "Plane1"). Every sketch is checked and solved here first; give
-  relations and dimensions so it ends fully defined (black in SOLIDWORKS), as a designer would.
+  SOLIDWORKS names ("Sketch3", "Boss-Extrude1", "Plane1"). Every sketch is checked and solved here first and
+  must end fully defined (black in SOLIDWORKS): give the relations and dimensions that carry the design intent;
+  whatever is still free is completed for you (define="auto", listed in the reply as auto_defined), so read that
+  list and replace any dimension that does not say what the designer means.
+Professional modelling practice (follow it on every command, as a senior SOLIDWORKS user would):
+- Plan before you build. Decide the base feature, the order of the features and which dimensions a designer
+  will change (design intent), then build in that order. Before every change, read the tree (sw_get_document)
+  and decide WHERE the change belongs, not only what to add.
+- Sketches: on the standard planes where possible (Front, Top, Right), the part placed on the origin (a corner
+  or the centre of symmetry on the origin, symmetric parts symmetric about it), simple profiles, one sketch per
+  feature. Relations before dimensions; every sketch fully defined; dimensions from the origin or the datum
+  edges, each size once, no closed chains, diameters on holes, equal relations for repeated sizes.
+- Feature order: the base feature, then bosses and cuts, then holes (hole features, not cut circles), then
+  patterns and mirrors of features, then drafts and shells, and fillets and chamfers LAST. Fillets and chamfers
+  are cosmetic: never sketch on or dimension to a filleted edge or face. New shape features go above the
+  fillets and chamfers already at the end of the tree (position="auto" does this: the rollback bar is moved
+  above them, the features are made, the bar goes back to the end and the reply lists how the features below
+  rebuilt). Use position={"before": "<feature>"} to insert at another point in the history, for example a
+  boss that a shell or a pattern must include.
+- Change, do not pile up: to change a size, edit the existing feature's dimension or field with sw_set_equation
+  (or a global variable with sw_set_parameter) instead of adding a feature on top; to remove a shape, delete or
+  suppress its feature. Re-check the tree after an edit: features below must still rebuild without errors.
+- References that survive edits: sketch on planes or on stable planar faces of the base feature, mate and
+  dimension to planes and axes, not to edges that a later fillet or chamfer changes. Name important features
+  (name on a feature: "Base", "Mounting holes") and give the sizes a designer changes global variables.
+- Check after each stage: the volume and box against your prediction, no errors or warnings in the tree, no
+  under defined sketches (sw_inspect_design), then the next stage.
 - Each feature comes back with its SOLIDWORKS name, state (ok, warning, error with SOLIDWORKS' reason), the
   volume change and the body's bounding box. Predict them before you build; a difference means a wrong plane,
   direction or depth.
@@ -271,9 +296,54 @@ class _Bad(ValueError):
     pass
 
 
-def _solve(feats: list[dict]) -> tuple[list[dict], list[str], dict]:
+DEFINE = Literal["auto", "strict", "off"]
+_DEFINE = Annotated[DEFINE, Field(description=(
+    'Fully defined sketches: "auto" (default) adds the relations and dimensions a sketch is missing (overall sizes, '
+    'then positions from the origin or the datum edges; the reply lists them as auto_defined), "strict" refuses a '
+    'sketch that is not fully defined, "off" leaves sketches as written'))]
+
+
+_POSITION = Annotated[str | dict, Field(description=(
+    'Where the features go in the tree: "auto" (default) puts shape features (extrudes, cuts, holes, revolves, '
+    'patterns, shells) above the fillets and chamfers at the end of the tree, as a professional keeps cosmetic '
+    'features last; "end"; or {"before": "<feature>"} / {"after": "<feature>"} (SOLIDWORKS names) to insert at a '
+    'point in the history. The reply says where they went and how the features below rebuilt'))]
+
+
+PLACEMENT_FROM = "0.14.0"  # the add-in places features above fillets and chamfers and Fully Defines what is left
+PLACEMENT_WHAT = "Inserting features above the fillets and chamfers (position) and SOLIDWORKS' Fully Define"
+
+
+def _update_hint(out: dict) -> None:
+    """An older add-in makes the features at the end of the tree and leaves free sketches as they are: say so."""
+    old = swbridge.addin_too_old(_who(), PLACEMENT_FROM, PLACEMENT_WHAT, device=_device())
+    if old:
+        out["update_suggested"] = old
+
+
+def _position_arg(position: Any) -> Any:
+    """The position sent to the add-in: "auto", "end" or {"before"|"after": name}. Anything else is a ValueError."""
+    if position is None or position in ("auto", "end"):
+        return position or "auto"
+    if isinstance(position, dict) and len(position) == 1:
+        (k, v), = position.items()
+        if k in ("before", "after") and isinstance(v, str) and v.strip():
+            return {k: v.strip()}
+    raise ValueError('position must be "auto", "end", {"before": "<feature>"} or {"after": "<feature>"}')
+
+
+def _added_summary(c: dict) -> str:
+    """One auto-defined item as text: "D3 = 40 (distance l2)", "horizontal l1"."""
+    what = f"{c['type']} {', '.join(c['refs'])}" + (f" {c['orient']}" if c.get("orient") else "")
+    return f"{c['name']} = {c['value']:g} ({what})" if c.get("value") is not None else what
+
+
+def _solve(feats: list[dict], define: str = "auto") -> tuple[list[dict], list[str], dict]:
     """Check features with the registry and solve every sketch with the sketch solver. Returns the features
-    with solved coordinates, input problems, and per-sketch solver notes."""
+    with solved coordinates, input problems, and per-sketch solver notes. define (DEFINE): "auto" completes each
+    under-defined sketch's relations and dimensions (SOLIDWORKS then gets a fully defined sketch, and the add-in
+    asks SOLIDWORKS' own Fully Define for anything still free); "strict" refuses an under-defined sketch; "off"
+    sends sketches as written."""
     problems: list[str] = []
     out = copy.deepcopy(feats)
     for f in out:
@@ -285,10 +355,12 @@ def _solve(feats: list[dict]) -> tuple[list[dict], list[str], dict]:
     sks = [f for f in out if f.get("type") == "sketch" and isinstance(f.get("entities"), list)]
     notes: dict = {}
     if sks and not problems:
-        solved, why = inspection.solve_sketches(sks, entities=True)
+        solved, why = inspection.solve_sketches(sks, entities=True, define=define == "auto")
         if why:
-            notes["solver"] = why  # node missing: SOLIDWORKS solves on its own
+            notes["solver"] = why  # node missing: SOLIDWORKS solves on its own (and Fully Defines with define=auto)
         for f in sks:
+            if define == "auto":
+                f["define"] = True  # the add-in: SOLIDWORKS' Fully Define for whatever is still free
             r = solved.get(f["id"]) or {}
             if r.get("error"):
                 problems.append(f"{f.get('name') or f['id']}: the sketch cannot be solved ({r['error']})")
@@ -298,7 +370,18 @@ def _solve(feats: list[dict]) -> tuple[list[dict], list[str], dict]:
                 continue
             if r.get("entities"):
                 f["entities"] = r["entities"]
+            if r.get("constraints") is not None:
+                f["constraints"] = r["constraints"]
             notes[f["id"]] = {k: r.get(k) for k in ("dof", "status", "under") if r.get(k) is not None}
+            d = r.get("defined") or {}
+            if d.get("added"):
+                notes[f["id"]]["auto_defined"] = [_added_summary(c) for c in d["added"]]
+            if d.get("skipped"):
+                notes[f["id"]]["auto_define"] = d["skipped"]
+            if define == "strict" and r.get("status") == "under":
+                problems.append(f"{f.get('name') or f['id']}: under defined ({r.get('dof')} degrees of freedom free"
+                                + (f"; free: {', '.join(r['under'][:12])}" if r.get("under") else "")
+                                + "): add relations and dimensions, or use define=\"auto\"")
     return out, problems, notes
 
 
@@ -358,17 +441,25 @@ def expectations(st, skip: set = frozenset()) -> dict:
 async def sw_add_features(features: Annotated[list[dict], Field(description="Features in the CAD Automation feature format, in tree order (sw_get_guide)")],
                           doc: _DOC = None, component: _COMP = None,
                           summary: str = "",
-                          predict: Annotated[bool, Field(description="Build the same features here on the current body first and check SOLIDWORKS against it")] = True, device: _DEV = None) -> CallToolResult:
+                          predict: Annotated[bool, Field(description="Build the same features here on the current body first and check SOLIDWORKS against it")] = True,
+                          define: _DEFINE = "auto",
+                          position: _POSITION = "auto", device: _DEV = None) -> CallToolResult:
     """Make features in a SOLIDWORKS part (or in a component's part with component): sketches (entities,
     relations, dimensions), plane, extrude (boss/cut, blind, through all, up to next, mid plane, two directions,
     draft), revolve, sweep, loft, hole, fillet, chamfer, shell, draft, mirror, linear and circular pattern.
-    Each sketch is solved here first; SOLIDWORKS gets exact coordinates, then the relations and dimensions.
+    Each sketch is solved here first and made fully defined (define="auto": the relations and dimensions it is
+    missing are added and listed as auto_defined); SOLIDWORKS gets exact coordinates, then the relations and
+    dimensions. Shape features go above the fillets and chamfers at the end of the tree (position="auto").
     Every feature is checked after it is made (direction, volume change, errors) and made the other way if
     SOLIDWORKS read a flag differently. Returns each feature's SOLIDWORKS name, state, volume change and the
     body's bounding box. Stops at the first feature that fails and leaves the earlier ones in place (use
     sw_batch to have it all or nothing)."""
     try:
-        feats, problems, notes = await _thread(_solve, features)  # node solves the sketches: not on the event loop
+        where = _position_arg(position)
+    except ValueError as exc:
+        return _text({"error": str(exc)}, True)
+    try:
+        feats, problems, notes = await _thread(_solve, features, define)  # node solves the sketches: not on the event loop
     except Exception as exc:
         return _text({"error": f"Could not read the features: {exc}"}, True)
     if problems:
@@ -377,13 +468,14 @@ async def sw_add_features(features: Annotated[list[dict], Field(description="Fea
     for f in feats:
         if f.get("id") in expect:
             f["expect"] = expect[f["id"]]
-    res, _, err = await _run("add_features", {"doc": doc, "component": component, "features": feats, "summary": summary},
-                             timeout=600)
+    res, _, err = await _run("add_features", {"doc": doc, "component": component, "features": feats, "summary": summary,
+                                              "position": where}, timeout=600)
     out = dict(res or {})
     if notes:
         out["sketch_solver"] = notes
     if why:
         out["prediction"] = why
+    _update_hint(out)
     if err:
         out["error"] = err
         return _text(out, True)
@@ -420,7 +512,7 @@ async def sw_batch(steps: Annotated[list[dict], Field(description=(
         args.setdefault("doc", doc)
         if tool == "sw_add_features":
             try:
-                feats, problems, n = await _thread(_solve, args.get("features") or [])
+                feats, problems, n = await _thread(_solve, args.get("features") or [], args.pop("define", None) or "auto")
             except Exception as exc:
                 problems, feats, n = [f"Could not read the features: {exc}"], [], {}
             if problems:
@@ -428,6 +520,11 @@ async def sw_batch(steps: Annotated[list[dict], Field(description=(
                               "error": "Input problems: " + "; ".join(problems)}, "rolled_back": True,
                               "note": "Nothing was sent to SOLIDWORKS."}, True)
             args["features"] = feats
+            try:
+                args["position"] = _position_arg(args.get("position"))
+            except ValueError as exc:
+                return _text({"ok": False, "completed": 0, "failed": {"index": i, "tool": tool, "error": str(exc)},
+                              "rolled_back": True, "note": "Nothing was sent to SOLIDWORKS."}, True)
             if n:
                 notes[str(i)] = n
         if tool == "sw_add_mate":
@@ -450,6 +547,8 @@ async def sw_batch(steps: Annotated[list[dict], Field(description=(
     out = dict(res or {})
     if notes:
         out["sketch_solver"] = notes
+    if any(st["op"] == "add_features" for st in send):
+        _update_hint(out)
     if err:
         out.setdefault("ok", False)
         out["error"] = err

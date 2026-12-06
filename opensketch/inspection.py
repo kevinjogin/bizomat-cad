@@ -160,9 +160,11 @@ def body_topology(part, kind: str = "both", near: list | None = None, limit: int
 
 # ----------------------------------------------------------------------------- sketches
 
-def solve_sketches(sketches: list[dict], entities: bool = False) -> tuple[dict, str | None]:
+def solve_sketches(sketches: list[dict], entities: bool = False, define: bool = False) -> tuple[dict, str | None]:
     """{sketch id: {dof, status, solved, conflicts, under}} from the sketch solver, or ({}, reason).
-    entities=True also returns each sketch's solved entities."""
+    entities=True also returns each sketch's solved entities. define=True adds the relations and dimensions that
+    make each under-defined sketch fully defined (solver/define.js): those sketches also come back with
+    "defined" {added, entities, dof_before, dof_after}, "entities" and "constraints"."""
     if not sketches:
         return {}, None
     node = shutil.which("node")
@@ -170,7 +172,7 @@ def solve_sketches(sketches: list[dict], entities: bool = False) -> tuple[dict, 
         return {}, "Sketch degrees of freedom need node, which is not installed on this server."
     payload = json.dumps({"sketches": [{"id": s["id"], "entities": s.get("entities", []),
                                         "constraints": s.get("constraints", [])} for s in sketches],
-                          "entities": entities})
+                          "entities": entities, "define": define})
     try:
         r = subprocess.run([node, str(SOLVE_CLI)], input=payload, capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
