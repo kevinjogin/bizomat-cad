@@ -297,12 +297,14 @@ def test_drawings_are_checked_here_and_made_by_the_addin(base, fake):
                                                 "properties": {"Title": "Box", "DrawingNo": "KV-1"}})
     assert not res.get("isError"), out
     sent = [c for c in fake.got if c["op"] == "create_drawing"][-1]["args"]
-    from opensketch.sw_tools import DEFAULT_NOTES
+    from opensketch.sw_tools import DEFAULT_NOTES, DRAFTING_DEFAULTS
+    assert sent.pop("drafting") == DRAFTING_DEFAULTS  # every drawing gets the dimensioning standard
     assert sent == {"doc": "C:\\OS\\Box.SLDPRT", "sheet": "A2", "projection": "first", "views": ["front", "isometric"],
                     "scale": [1.0, 2.5], "dimensions": True, "properties": {"Title": "Box", "DrawingNo": "KV-1"},
                     "notes": DEFAULT_NOTES, "centre_marks": True, "overwrite": False}
-    res, out = _mcp(base, "sw_create_drawing", {"notes": [], "overwrite": True, "centre_marks": False})
+    res, out = _mcp(base, "sw_create_drawing", {"notes": [], "overwrite": True, "centre_marks": False, "drafting": {"spacing": 7}})
     sent = [c for c in fake.got if c["op"] == "create_drawing"][-1]["args"]
+    assert sent.pop("drafting") == dict(DRAFTING_DEFAULTS, spacing=7.0)
     assert sent == {"sheet": "A3", "projection": "third", "dimensions": True, "centre_marks": False, "overwrite": True}, \
         "defaults: A3, third angle, standard views; no notes when asked for none"
     assert any("ISO 2768" in n for n in DEFAULT_NOTES) and any("MILLIMETRES" in n for n in DEFAULT_NOTES)

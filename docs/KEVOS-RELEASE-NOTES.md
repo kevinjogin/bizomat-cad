@@ -1,5 +1,24 @@
 # BIZOMAT CAD Automation for SOLIDWORKS release notes (CADOS for SOLIDWORKS in 0.12, KEVOS Bridge up to 0.11)
 
+## 0.14.0 (BIZOMAT CAD Automation for SOLIDWORKS)
+
+- Fully defined sketches. Sketches the AI draws are completed with the relations and dimensions they lack, measured
+  from the origin and the part's datum edges, so every sketch is black (fully defined) in SOLIDWORKS. The reply lists
+  what was added. If one is still under-defined, SOLIDWORKS' Fully Define Sketch finishes it.
+- Professional feature order. New shape features go in before the fillets and chamfers at the end of the tree, or
+  before or after a feature the AI names. The add-in rolls back, adds the feature, rolls forward and says whether
+  every feature below still rebuilds.
+- Mates chosen for you. Mate a component and CAD Automation picks the mates that hold it: the main face against its
+  seat, shafts and holes concentric, then any other faces, each one only if it removes movement.
+- Exploded views for every configuration, each step checked to move the part the way it was meant to go, then
+  collapsed.
+- Drawings to the dimensioning standard: the first dimension 10 mm from the part, each next one 8 mm further, 3 mm
+  breaks where lines cross, 1 mm gap, 2 mm extension, 3.5 mm text, no trailing zeros. You can change any value, and
+  apply it to an existing drawing.
+- SOLIDWORKS Plastics: CAD Automation can find and load the Plastics add-in and report what it offers, the first step
+  to running plastics studies.
+- Install it over any earlier version; the computer stays paired.
+
 ## 0.13.2 (BIZOMAT CAD Automation for SOLIDWORKS)
 
 - The direct link works with https://bizomat.ai/cad. Inside SOLIDWORKS, .NET Framework offered only TLS 1.0, which

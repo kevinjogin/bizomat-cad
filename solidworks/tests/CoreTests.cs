@@ -377,3 +377,48 @@ namespace OpenSketch.Sw.Tests
         }
     }
 }
+
+namespace OpenSketch.Sw.Tests
+{
+    public class TreeOrderTests
+    {
+        static readonly List<(string, string)> Part = new List<(string, string)>
+        {
+            ("Front Plane", "RefPlane"), ("Origin", "OriginProfileFeature"), ("Sketch1", "ProfileFeature"),
+            ("Boss-Extrude1", "Extrusion"), ("Sketch2", "ProfileFeature"), ("Cut-Extrude1", "Cut"),
+            ("Fillet1", "Fillet"), ("Chamfer1", "Chamfer"),
+        };
+
+        [Fact]
+        public void ShapeFeaturesGoAboveTheFilletsAndChamfersAtTheEnd()
+        {
+            Assert.Equal("Fillet1", TreeOrder.InsertBefore(Part, new[] { "sketch", "extrude" }));
+            Assert.Equal("Fillet1", TreeOrder.InsertBefore(Part, new[] { "hole" }));
+            Assert.Equal("Fillet1", TreeOrder.InsertBefore(Part, new[] { "sketch", "extrude", "fillet" }));
+        }
+
+        [Fact]
+        public void FilletsChamfersAndLoneSketchesGoAtTheEnd()
+        {
+            Assert.Null(TreeOrder.InsertBefore(Part, new[] { "fillet" }));
+            Assert.Null(TreeOrder.InsertBefore(Part, new[] { "chamfer", "fillet" }));
+            Assert.Null(TreeOrder.InsertBefore(Part, new[] { "sketch" }));
+            Assert.Null(TreeOrder.InsertBefore(Part, new string[0]));
+        }
+
+        [Fact]
+        public void SketchesAndPlanesAfterTheFilletsDoNotEndTheBlock()
+        {
+            var tree = new List<(string, string)>(Part) { ("Sketch3", "ProfileFeature"), ("Plane1", "RefPlane") };
+            Assert.Equal("Fillet1", TreeOrder.InsertBefore(tree, new[] { "extrude" }));
+        }
+
+        [Fact]
+        public void FilletsInTheMiddleOfTheTreeStayWhereTheyAre()
+        {
+            var tree = new List<(string, string)>(Part) { ("Shell1", "Shell") };
+            Assert.Null(TreeOrder.InsertBefore(tree, new[] { "extrude" }));
+            Assert.Null(TreeOrder.InsertBefore(Part.Take(6).ToList(), new[] { "extrude" }));
+        }
+    }
+}

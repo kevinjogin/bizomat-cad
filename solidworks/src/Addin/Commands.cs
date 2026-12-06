@@ -27,7 +27,7 @@ namespace OpenSketch.Sw
         static readonly HashSet<string> Writes = new HashSet<string>
         {
             "add_features", "batch", "insert_component", "add_mate", "delete", "set_parameter", "set_equation", "undo",
-            "create_drawing", "edit_drawing"
+            "create_drawing", "edit_drawing", "explode", "plastics"
         };
 
         public Dictionary<string, object> Run(string op, Dictionary<string, object> a, ICommandIO io)
@@ -58,6 +58,8 @@ namespace OpenSketch.Sw
                     case "create_drawing": return CreateDrawing(a);
                     case "read_drawing": return ReadDrawing(a);
                     case "edit_drawing": return EditDrawing(a);
+                    case "explode": return Explode(a);
+                    case "plastics": return Plastics(a);
                     default:
                         throw new UserError($"This add-in does not know the command '{op}'. Update it: install the latest BIZOMAT CAD Automation for SOLIDWORKS (or download the add-in package again from your CAD Automation dashboard).", "UNKNOWN_OP");
                 }

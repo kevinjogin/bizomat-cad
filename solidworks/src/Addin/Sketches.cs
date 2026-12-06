@@ -410,6 +410,32 @@ namespace OpenSketch.Sw
                 }
             }
             var state = sk.GetConstrainedStatus();
+            var autoDefined = false;
+            if (J.Bool(f, "define") && state == (int)swConstrainedStatus_e.swUnderConstrained)
+            {
+                // The server completes relations and dimensions before it sends a sketch; what is still free here
+                // (no sketch solver on the server, a relation SOLIDWORKS did not take) gets SOLIDWORKS' own Fully
+                // Define: every relation type, baseline dimensions from the sketch origin.
+                try
+                {
+                    m.ClearSelection2(true);
+                    const int allRelations = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512; // swSketchFullyDefineRelationType_e
+                    sm.FullyDefineSketch(true, true, allRelations, true,
+                                         (int)swAutodimScheme_e.swAutodimSchemeBaseline, null,
+                                         (int)swAutodimScheme_e.swAutodimSchemeBaseline, null,
+                                         (int)swAutodimHorizontalPlacement_e.swAutodimHorizontalPlacementBelow,
+                                         (int)swAutodimVerticalPlacement_e.swAutodimVerticalPlacementLeft);
+                    m.ClearSelection2(true);
+                    var after = sk.GetConstrainedStatus();
+                    autoDefined = after != state;
+                    state = after;
+                    if (autoDefined) notes.Add("SOLIDWORKS' Fully Define added the relations and dimensions that were still missing");
+                }
+                catch (Exception ex)
+                {
+                    notes.Add("SOLIDWORKS' Fully Define did not run: " + ex.Message);
+                }
+            }
             var feat = sk as IFeature;   // a sketch is also a feature
             sm.InsertSketch(true); // leave the sketch
             if (feat == null) feat = m.Extension.GetLastFeatureAdded() as IFeature;
@@ -456,8 +482,11 @@ namespace OpenSketch.Sw
             if (moved.Count > 0) notes.Add("adding relations and dimensions moved points " + string.Join(", ", moved.Take(12)) + ": check the sketch");
             if (notes.Count > 0) row["notes"] = notes;
             row["state"] = failed.Count > 0 ? "error"
-                : moved.Count > 0 || relFailed.Count > 0 || dimFailed.Count > 0 || state == (int)swConstrainedStatus_e.swOverConstrained ? "warning" : "ok";
+                : moved.Count > 0 || relFailed.Count > 0 || dimFailed.Count > 0 || state == (int)swConstrainedStatus_e.swOverConstrained
+                  || (J.Bool(f, "define") && state == (int)swConstrainedStatus_e.swUnderConstrained) ? "warning" : "ok";
             if (state == (int)swConstrainedStatus_e.swOverConstrained) row["reason"] = "over defined";
+            else if (J.Bool(f, "define") && state == (int)swConstrainedStatus_e.swUnderConstrained)
+                row["reason"] = "under defined in SOLIDWORKS: add the relations or dimensions it is missing (sw_get_document sketches=true)";
             return made;
         }
 

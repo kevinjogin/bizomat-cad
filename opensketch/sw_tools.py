@@ -68,8 +68,33 @@ Workflow:
 - sw_add_features writes features in the CAD Automation feature format (below): sketches with entities, relations and
   dimensions, then extrudes, revolves, sweeps, lofts, holes, fillets, chamfers, shells, drafts, mirrors,
   patterns and planes. Feature ids are yours for that call; to point at features already in the file, use their
-  SOLIDWORKS names ("Sketch3", "Boss-Extrude1", "Plane1"). Every sketch is checked and solved here first; give
-  relations and dimensions so it ends fully defined (black in SOLIDWORKS), as a designer would.
+  SOLIDWORKS names ("Sketch3", "Boss-Extrude1", "Plane1"). Every sketch is checked and solved here first and
+  must end fully defined (black in SOLIDWORKS): give the relations and dimensions that carry the design intent;
+  whatever is still free is completed for you (define="auto", listed in the reply as auto_defined), so read that
+  list and replace any dimension that does not say what the designer means.
+Professional modelling practice (follow it on every command, as a senior SOLIDWORKS user would):
+- Plan before you build. Decide the base feature, the order of the features and which dimensions a designer
+  will change (design intent), then build in that order. Before every change, read the tree (sw_get_document)
+  and decide WHERE the change belongs, not only what to add.
+- Sketches: on the standard planes where possible (Front, Top, Right), the part placed on the origin (a corner
+  or the centre of symmetry on the origin, symmetric parts symmetric about it), simple profiles, one sketch per
+  feature. Relations before dimensions; every sketch fully defined; dimensions from the origin or the datum
+  edges, each size once, no closed chains, diameters on holes, equal relations for repeated sizes.
+- Feature order: the base feature, then bosses and cuts, then holes (hole features, not cut circles), then
+  patterns and mirrors of features, then drafts and shells, and fillets and chamfers LAST. Fillets and chamfers
+  are cosmetic: never sketch on or dimension to a filleted edge or face. New shape features go above the
+  fillets and chamfers already at the end of the tree (position="auto" does this: the rollback bar is moved
+  above them, the features are made, the bar goes back to the end and the reply lists how the features below
+  rebuilt). Use position={"before": "<feature>"} to insert at another point in the history, for example a
+  boss that a shell or a pattern must include.
+- Change, do not pile up: to change a size, edit the existing feature's dimension or field with sw_set_equation
+  (or a global variable with sw_set_parameter) instead of adding a feature on top; to remove a shape, delete or
+  suppress its feature. Re-check the tree after an edit: features below must still rebuild without errors.
+- References that survive edits: sketch on planes or on stable planar faces of the base feature, mate and
+  dimension to planes and axes, not to edges that a later fillet or chamfer changes. Name important features
+  (name on a feature: "Base", "Mounting holes") and give the sizes a designer changes global variables.
+- Check after each stage: the volume and box against your prediction, no errors or warnings in the tree, no
+  under defined sketches (sw_inspect_design), then the next stage.
 - Each feature comes back with its SOLIDWORKS name, state (ok, warning, error with SOLIDWORKS' reason), the
   volume change and the body's bounding box. Predict them before you build; a difference means a wrong plane,
   direction or depth.
@@ -80,6 +105,19 @@ Workflow:
   with references in each component's PART coordinates ({"component": "<SOLIDWORKS component name, e.g.
   Bracket-1>", "plane": {...} | "axis": {...} | "ref": "Front Plane"}). sw_find_mate_candidates suggests mates.
   sw_check_interference at the end.
+Professional assembly practice:
+- The first component is the base: fixed, its origin on the assembly origin, its planes on the assembly's.
+  Every other component is mated, never left floating or fixed in space.
+- Insert each part at its assembled position (position and rotation), then sw_mate_component chooses its mates
+  the way an experienced user does: coincident on the seating face (primary datum), concentric on the bore or
+  shaft that locates it, then the next contact faces, with no redundant mates. Mate to planes and axes of the
+  part it sits on, not to the base for everything (mates follow the assembly order).
+- Leave free what moves in the real product (a shaft turns, a slider slides) and say so; add limit or angle
+  mates to hold a mechanism in a working position. Fasteners: concentric plus coincident under the head.
+- sw_explode makes an exploded view in every configuration (base fixed, parts off in reverse assembly order
+  along their axes). Use it for assembly drawings (an isometric of the exploded view, a parts list, balloons).
+SOLIDWORKS Plastics: sw_plastics(action="probe") reports whether the Plastics add-in is installed and loaded and
+  which API it offers on that computer; pass on what it found. The simulation commands are built on that.
 - Global variables and equations are SOLIDWORKS' own (Tools > Equations): sw_set_parameter, sw_set_equation.
 - Standard fasteners and bearings: sw_standard_part (ISO sizes) saves them as parts you can insert.
 - Drawings: sw_create_drawing makes a native .SLDDRW of a saved part or assembly (sheet A4 to A0, third or first
@@ -99,6 +137,17 @@ Drafting practice (AS 1100.101 and 201, ISO 128, ISO 129-1), for drawings a work
   1:5, 1:10, 2:1, 5:1) at which the views fill the area without crowding; leave the scale out to get one.
 - Dimensions sit outside the outline, between views where two views share them, never to hidden lines, smaller
   inside larger, grouped by feature. Shape and size of a feature in the view that shows it true; no duplicates.
+- Spacing and lines (set on every drawing, ISO 129-1 / AS 1100.201): the first dimension line 10 mm from the
+  outline, each next one 8 mm further out (parallel dimensions stacked, never closer), dimension and extension
+  lines broken 3 mm where they cross, a 1 mm gap between the outline and an extension line, extension lines 2 mm
+  past the dimension line, 3.5 mm text, closed filled arrows. Crossing lines are a last resort: arrange so they do
+  not cross (smaller dimensions inside larger, chains on one line, dimensions on the side of the view they
+  belong to). sw_create_drawing applies the standard (drafting changes it); sw_edit_drawing {"do": "standards"}
+  applies it to an existing drawing and re-spaces every view's dimensions. The reply's drafting list shows what
+  SOLIDWORKS holds; tell the user any setting that did not take.
+- Dimension from the manufacturing view: the datum faces the machinist clamps and measures from, sizes in the
+  order the part is made (stock size, then features from the datums), holes by position from the datums and by
+  diameter (with depth or THRU), threads by their designation, radii and chamfers as R and C callouts.
 - Notes: units, do not scale, deburr, general tolerance (ISO 2768-m unless the user gives one). Tolerances that
   matter for fit or function go on the dimension itself (add them in the model or tell the user). Title block:
   title, drawing number, revision, material, finish, drawn by and date when known.
@@ -271,9 +320,54 @@ class _Bad(ValueError):
     pass
 
 
-def _solve(feats: list[dict]) -> tuple[list[dict], list[str], dict]:
+DEFINE = Literal["auto", "strict", "off"]
+_DEFINE = Annotated[DEFINE, Field(description=(
+    'Fully defined sketches: "auto" (default) adds the relations and dimensions a sketch is missing (overall sizes, '
+    'then positions from the origin or the datum edges; the reply lists them as auto_defined), "strict" refuses a '
+    'sketch that is not fully defined, "off" leaves sketches as written'))]
+
+
+_POSITION = Annotated[str | dict, Field(description=(
+    'Where the features go in the tree: "auto" (default) puts shape features (extrudes, cuts, holes, revolves, '
+    'patterns, shells) above the fillets and chamfers at the end of the tree, as a professional keeps cosmetic '
+    'features last; "end"; or {"before": "<feature>"} / {"after": "<feature>"} (SOLIDWORKS names) to insert at a '
+    'point in the history. The reply says where they went and how the features below rebuilt'))]
+
+
+PLACEMENT_FROM = "0.14.0"  # the add-in places features above fillets and chamfers and Fully Defines what is left
+PLACEMENT_WHAT = "Inserting features above the fillets and chamfers (position) and SOLIDWORKS' Fully Define"
+
+
+def _update_hint(out: dict) -> None:
+    """An older add-in makes the features at the end of the tree and leaves free sketches as they are: say so."""
+    old = swbridge.addin_too_old(_who(), PLACEMENT_FROM, PLACEMENT_WHAT, device=_device())
+    if old:
+        out["update_suggested"] = old
+
+
+def _position_arg(position: Any) -> Any:
+    """The position sent to the add-in: "auto", "end" or {"before"|"after": name}. Anything else is a ValueError."""
+    if position is None or position in ("auto", "end"):
+        return position or "auto"
+    if isinstance(position, dict) and len(position) == 1:
+        (k, v), = position.items()
+        if k in ("before", "after") and isinstance(v, str) and v.strip():
+            return {k: v.strip()}
+    raise ValueError('position must be "auto", "end", {"before": "<feature>"} or {"after": "<feature>"}')
+
+
+def _added_summary(c: dict) -> str:
+    """One auto-defined item as text: "D3 = 40 (distance l2)", "horizontal l1"."""
+    what = f"{c['type']} {', '.join(c['refs'])}" + (f" {c['orient']}" if c.get("orient") else "")
+    return f"{c['name']} = {c['value']:g} ({what})" if c.get("value") is not None else what
+
+
+def _solve(feats: list[dict], define: str = "auto") -> tuple[list[dict], list[str], dict]:
     """Check features with the registry and solve every sketch with the sketch solver. Returns the features
-    with solved coordinates, input problems, and per-sketch solver notes."""
+    with solved coordinates, input problems, and per-sketch solver notes. define (DEFINE): "auto" completes each
+    under-defined sketch's relations and dimensions (SOLIDWORKS then gets a fully defined sketch, and the add-in
+    asks SOLIDWORKS' own Fully Define for anything still free); "strict" refuses an under-defined sketch; "off"
+    sends sketches as written."""
     problems: list[str] = []
     out = copy.deepcopy(feats)
     for f in out:
@@ -285,10 +379,12 @@ def _solve(feats: list[dict]) -> tuple[list[dict], list[str], dict]:
     sks = [f for f in out if f.get("type") == "sketch" and isinstance(f.get("entities"), list)]
     notes: dict = {}
     if sks and not problems:
-        solved, why = inspection.solve_sketches(sks, entities=True)
+        solved, why = inspection.solve_sketches(sks, entities=True, define=define == "auto")
         if why:
-            notes["solver"] = why  # node missing: SOLIDWORKS solves on its own
+            notes["solver"] = why  # node missing: SOLIDWORKS solves on its own (and Fully Defines with define=auto)
         for f in sks:
+            if define == "auto":
+                f["define"] = True  # the add-in: SOLIDWORKS' Fully Define for whatever is still free
             r = solved.get(f["id"]) or {}
             if r.get("error"):
                 problems.append(f"{f.get('name') or f['id']}: the sketch cannot be solved ({r['error']})")
@@ -298,7 +394,18 @@ def _solve(feats: list[dict]) -> tuple[list[dict], list[str], dict]:
                 continue
             if r.get("entities"):
                 f["entities"] = r["entities"]
+            if r.get("constraints") is not None:
+                f["constraints"] = r["constraints"]
             notes[f["id"]] = {k: r.get(k) for k in ("dof", "status", "under") if r.get(k) is not None}
+            d = r.get("defined") or {}
+            if d.get("added"):
+                notes[f["id"]]["auto_defined"] = [_added_summary(c) for c in d["added"]]
+            if d.get("skipped"):
+                notes[f["id"]]["auto_define"] = d["skipped"]
+            if define == "strict" and r.get("status") == "under":
+                problems.append(f"{f.get('name') or f['id']}: under defined ({r.get('dof')} degrees of freedom free"
+                                + (f"; free: {', '.join(r['under'][:12])}" if r.get("under") else "")
+                                + "): add relations and dimensions, or use define=\"auto\"")
     return out, problems, notes
 
 
@@ -358,17 +465,25 @@ def expectations(st, skip: set = frozenset()) -> dict:
 async def sw_add_features(features: Annotated[list[dict], Field(description="Features in the CAD Automation feature format, in tree order (sw_get_guide)")],
                           doc: _DOC = None, component: _COMP = None,
                           summary: str = "",
-                          predict: Annotated[bool, Field(description="Build the same features here on the current body first and check SOLIDWORKS against it")] = True, device: _DEV = None) -> CallToolResult:
+                          predict: Annotated[bool, Field(description="Build the same features here on the current body first and check SOLIDWORKS against it")] = True,
+                          define: _DEFINE = "auto",
+                          position: _POSITION = "auto", device: _DEV = None) -> CallToolResult:
     """Make features in a SOLIDWORKS part (or in a component's part with component): sketches (entities,
     relations, dimensions), plane, extrude (boss/cut, blind, through all, up to next, mid plane, two directions,
     draft), revolve, sweep, loft, hole, fillet, chamfer, shell, draft, mirror, linear and circular pattern.
-    Each sketch is solved here first; SOLIDWORKS gets exact coordinates, then the relations and dimensions.
+    Each sketch is solved here first and made fully defined (define="auto": the relations and dimensions it is
+    missing are added and listed as auto_defined); SOLIDWORKS gets exact coordinates, then the relations and
+    dimensions. Shape features go above the fillets and chamfers at the end of the tree (position="auto").
     Every feature is checked after it is made (direction, volume change, errors) and made the other way if
     SOLIDWORKS read a flag differently. Returns each feature's SOLIDWORKS name, state, volume change and the
     body's bounding box. Stops at the first feature that fails and leaves the earlier ones in place (use
     sw_batch to have it all or nothing)."""
     try:
-        feats, problems, notes = await _thread(_solve, features)  # node solves the sketches: not on the event loop
+        where = _position_arg(position)
+    except ValueError as exc:
+        return _text({"error": str(exc)}, True)
+    try:
+        feats, problems, notes = await _thread(_solve, features, define)  # node solves the sketches: not on the event loop
     except Exception as exc:
         return _text({"error": f"Could not read the features: {exc}"}, True)
     if problems:
@@ -377,13 +492,14 @@ async def sw_add_features(features: Annotated[list[dict], Field(description="Fea
     for f in feats:
         if f.get("id") in expect:
             f["expect"] = expect[f["id"]]
-    res, _, err = await _run("add_features", {"doc": doc, "component": component, "features": feats, "summary": summary},
-                             timeout=600)
+    res, _, err = await _run("add_features", {"doc": doc, "component": component, "features": feats, "summary": summary,
+                                              "position": where}, timeout=600)
     out = dict(res or {})
     if notes:
         out["sketch_solver"] = notes
     if why:
         out["prediction"] = why
+    _update_hint(out)
     if err:
         out["error"] = err
         return _text(out, True)
@@ -420,7 +536,7 @@ async def sw_batch(steps: Annotated[list[dict], Field(description=(
         args.setdefault("doc", doc)
         if tool == "sw_add_features":
             try:
-                feats, problems, n = await _thread(_solve, args.get("features") or [])
+                feats, problems, n = await _thread(_solve, args.get("features") or [], args.pop("define", None) or "auto")
             except Exception as exc:
                 problems, feats, n = [f"Could not read the features: {exc}"], [], {}
             if problems:
@@ -428,6 +544,11 @@ async def sw_batch(steps: Annotated[list[dict], Field(description=(
                               "error": "Input problems: " + "; ".join(problems)}, "rolled_back": True,
                               "note": "Nothing was sent to SOLIDWORKS."}, True)
             args["features"] = feats
+            try:
+                args["position"] = _position_arg(args.get("position"))
+            except ValueError as exc:
+                return _text({"ok": False, "completed": 0, "failed": {"index": i, "tool": tool, "error": str(exc)},
+                              "rolled_back": True, "note": "Nothing was sent to SOLIDWORKS."}, True)
             if n:
                 notes[str(i)] = n
         if tool == "sw_add_mate":
@@ -450,6 +571,8 @@ async def sw_batch(steps: Annotated[list[dict], Field(description=(
     out = dict(res or {})
     if notes:
         out["sketch_solver"] = notes
+    if any(st["op"] == "add_features" for st in send):
+        _update_hint(out)
     if err:
         out.setdefault("ok", False)
         out["error"] = err
@@ -756,6 +879,104 @@ async def sw_find_mate_candidates(doc: _DOC = None, device: _DEV = None) -> Call
     return _text({"candidates": res})
 
 
+@mcp.tool()
+@_routed
+async def sw_mate_component(component: Annotated[str, Field(description="The component to mate (SOLIDWORKS name, e.g. Pin-1), already in its assembled place")],
+                            doc: _DOC = None,
+                            to: Annotated[list[str] | None, Field(description="Components it may mate to (default: any it touches)")] = None,
+                            lock_rotation: Annotated[bool, Field(description="Also stop a round part turning about its axis, where a face allows")] = False,
+                            apply: Annotated[bool, Field(description="Add the mates in SOLIDWORKS (all or none); false only proposes them")] = True,
+                            device: _DEV = None) -> CallToolResult:
+    """Choose and add the right mates for one component, as a professional SOLIDWORKS user would, from the faces it
+    touches: coincident on its largest seating face (the primary datum), concentric on the bore or shaft that
+    locates it, then the other contact faces, each only if it stops a motion the others left (no redundant mates).
+    Round parts keep their spin (pins, shafts, screws turn) unless lock_rotation. Insert the component at its
+    assembled position first (sw_insert_component position/rotation). Returns the mates with why each was chosen,
+    the degrees of freedom left and what the part can still do (add a distance, angle or limit mate for those)."""
+    try:
+        g = await _geometry(doc)
+        if g["kind"] != "assembly":
+            return _text({"error": "Mates need an assembly."}, True)
+        scheme = await _cad(assembly.mate_scheme, g["doc"], component, to, lock_rotation)
+    except GEOM_ERRORS + (assembly.AssemblyError,) as exc:
+        return _text({"error": str(exc)}, True)
+    if not apply or not scheme["mates"]:
+        return _text(dict(scheme, applied=False))
+    steps = [{"op": "add_mate", "args": _mate_args(dict(m["mate"], doc=doc))} for m in scheme["mates"]]
+    res, _, err = await _run("batch", {"doc": doc, "steps": steps, "summary": f"Mate {scheme['component']}"}, timeout=300)
+    out = dict(scheme, applied=not err and (res or {}).get("ok", True), solidworks=res)
+    if err:
+        out["error"] = err
+        return _text(out, True)
+    return _text(out, not out["applied"])
+
+
+EXPLODE_FROM = "0.14.0"   # the add-in's explode op
+
+
+@mcp.tool()
+@_routed
+async def sw_explode(doc: _DOC = None,
+                     configurations: Annotated[list[str] | None, Field(description="Configuration names; default every configuration")] = None,
+                     steps: Annotated[list[dict] | None, Field(description=(
+                         'Your own steps instead of the planned ones: [{"components": ["Pin-1"], "direction": [x,y,z] '
+                         '(assembly coordinates), "distance": mm}], in the order they come apart'))] = None,
+                     gap: Annotated[float | None, Field(description="Clearance between parts once exploded, mm (default from the assembly size)")] = None,
+                     collapse: Annotated[bool, Field(description="Show the assembly collapsed again afterwards")] = True,
+                     device: _DEV = None) -> CallToolResult:
+    """Make an exploded view in each configuration of an assembly (all of them by default), as a SOLIDWORKS user
+    sets one out: the base part stays, every other part comes off in reverse assembly order along the axis of the
+    bore or shaft that locates it (else away from the face it seats on), clear of the part it mates to, stacks kept
+    in order. Each step is checked in SOLIDWORKS (the part must move the planned way). Use the views in drawings
+    (an isometric of the exploded view with balloons and a parts list) and in sw_preview."""
+    old = swbridge.addin_too_old(_who(), EXPLODE_FROM, "Exploded views", device=_device())
+    if old:
+        return _text({"error": old, "error_code": "UPDATE_NEEDED"}, True)
+    plan = steps
+    if not plan:
+        try:
+            g = await _geometry(doc)
+            if g["kind"] != "assembly":
+                return _text({"error": "Exploded views need an assembly."}, True)
+            plan = await _cad(assembly.explode_plan, g["doc"], gap)
+        except GEOM_ERRORS + (assembly.AssemblyError,) as exc:
+            return _text({"error": str(exc)}, True)
+        if not plan:
+            return _text({"error": "Nothing to explode: the assembly needs at least two visible components."}, True)
+    else:
+        for i, st in enumerate(plan, 1):
+            if not (isinstance(st, dict) and isinstance(st.get("components"), list) and st["components"]
+                    and isinstance(st.get("direction"), list) and len(st["direction"]) == 3
+                    and isinstance(st.get("distance"), (int, float)) and st["distance"] > 0):
+                return _text({"error": f'step {i}: give {{"components": [...], "direction": [x,y,z], "distance": mm > 0}}'}, True)
+    res, _, err = await _run("explode", {"doc": doc, "steps": plan, "configurations": configurations, "collapse": collapse},
+                             timeout=600)
+    out = dict(res or {}, plan=plan)
+    if err:
+        out["error"] = err
+        return _text(out, True)
+    return _text(out)
+
+
+PLASTICS_FROM = "0.14.0"
+
+
+@mcp.tool()
+@_routed
+async def sw_plastics(action: Annotated[Literal["probe", "load"], Field(description=(
+                          "probe: is SOLIDWORKS Plastics installed and loaded, and which API it offers (read only); "
+                          "load: load the Plastics add-in into SOLIDWORKS"))] = "probe",
+                      device: _DEV = None) -> CallToolResult:
+    """SOLIDWORKS Plastics on the user's computer: probe reports whether the Plastics add-in is installed and loaded
+    and lists the interfaces and methods of its API as installed there (its type library and interop assemblies).
+    Plastics simulations (fill, pack, warp: material, gate, mesh, results) are built on that report; until then,
+    tell the user what probe found and that the simulation commands follow."""
+    old = swbridge.addin_too_old(_who(), PLASTICS_FROM, "SOLIDWORKS Plastics", device=_device())
+    if old:
+        return _text({"error": old, "error_code": "UPDATE_NEEDED"}, True)
+    return await _simple("plastics", {"action": action}, timeout=180)
+
+
 # ----------------------------------------------------------------------------- drawings
 
 DRAWINGS_FROM = "0.9.1"   # create_drawing with view layout, centre marks, notes and overwrite; 0.9.0 misplaced views
@@ -763,6 +984,43 @@ DRAWINGS_FROM = "0.9.1"   # create_drawing with view layout, centre marks, notes
 DEFAULT_NOTES = ["NOTES:", "1. ALL DIMENSIONS IN MILLIMETRES.", "2. DO NOT SCALE DRAWING.",
                  "3. REMOVE BURRS AND SHARP EDGES.", "4. GENERAL TOLERANCES: ISO 2768-m."]
 DRAWING_VIEWS = Literal["front", "top", "right", "left", "bottom", "back", "isometric"]
+# The dimensioning standard every drawing gets (ISO 129-1, ISO 128, ISO 3098; AS 1100.101/201 follow them): the first
+# dimension line 10 mm off the outline, each next one 8 mm further, lines broken 3 mm where they cross, a 1 mm gap
+# between the outline and an extension line, which runs 2 mm past its dimension line, 3.5 mm text, closed filled
+# arrows 3 x 1 mm, no trailing zeros, leading zeros shown. `drafting` on sw_create_drawing (or the "standards" action)
+# changes any of these; base "keep" leaves the template's standard.
+DRAFTING_DEFAULTS: dict[str, Any] = {
+    "base": "ISO", "first_offset": 10.0, "spacing": 8.0, "break_gap": 3.0, "extension_gap": 1.0,
+    "extension_beyond": 2.0, "text_height": 3.5, "arrow_length": 3.0, "arrow_width": 1.0,
+    "trailing_zeros": False, "leading_zeros": True,
+}
+_DRAFTING_MM = {"first_offset": (2, 40), "spacing": (2, 30), "break_gap": (0, 10), "extension_gap": (0, 5),
+                "extension_beyond": (0, 10), "text_height": (1.8, 10), "arrow_length": (1, 10), "arrow_width": (0.3, 5)}
+DRAFTING_BASES = ("ISO", "ANSI", "DIN", "JIS", "BS", "GB", "keep")
+DRAFTING_FROM = "0.14.0"
+
+
+def drafting_standard(overrides: dict | None) -> dict:
+    """The standard sent to the add-in: the defaults with the given keys changed. ValueError names a bad key or value."""
+    out = dict(DRAFTING_DEFAULTS)
+    for k, v in (overrides or {}).items():
+        if k == "base":
+            if v not in DRAFTING_BASES:
+                raise ValueError(f"drafting base must be one of {', '.join(DRAFTING_BASES)}")
+        elif k in ("trailing_zeros", "leading_zeros"):
+            if not isinstance(v, bool):
+                raise ValueError(f"drafting {k} must be true or false")
+        elif k in _DRAFTING_MM:
+            lo, hi = _DRAFTING_MM[k]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
+                raise ValueError(f"drafting {k} must be {lo} to {hi} mm")
+            v = float(v)
+        else:
+            raise ValueError(f"drafting has no {k!r}; keys: {', '.join(DRAFTING_DEFAULTS)}")
+        out[k] = v
+    if out["spacing"] > out["first_offset"] + 20:
+        raise ValueError("drafting spacing that far above first_offset puts dimensions off the views")
+    return out
 _SCALE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$")
 
 
@@ -780,7 +1038,13 @@ async def sw_create_drawing(
         folder: Annotated[str | None, Field(description="Windows folder; default the model's own folder")] = None,
         notes: Annotated[list[str] | None, Field(description="General notes, one line each, placed bottom left. Omit for the standard set (units, do not scale, deburr, ISO 2768-m general tolerances); [] for none")] = None,
         centre_marks: Annotated[bool, Field(description="Centre marks on holes and slots, centre lines on cylinders")] = True,
-        overwrite: Annotated[bool, Field(description="Replace a drawing of the same name (closing it if open) instead of making Name_2")] = False, device: _DEV = None) -> CallToolResult:
+        overwrite: Annotated[bool, Field(description="Replace a drawing of the same name (closing it if open) instead of making Name_2")] = False,
+        drafting: Annotated[dict | None, Field(description=(
+            "Change the dimensioning standard (mm): base (ISO default, ANSI, DIN, JIS, BS, GB, keep), first_offset (10: "
+            "outline to the first dimension line), spacing (8: between dimension lines), break_gap (3: where lines "
+            "cross), extension_gap (1), extension_beyond (2), text_height (3.5), arrow_length (3), arrow_width (1), "
+            "trailing_zeros (false), leading_zeros (true). Omit for the standard as it is"))] = None,
+        device: _DEV = None) -> CallToolResult:
     """A native SOLIDWORKS drawing (.SLDDRW) of a part or assembly, from the user's default drawing template, set out
     as a drafter would: the views a fixed gap apart and centred above the title block, the isometric beside them,
     centre marks and lines, the model's dimensions auto-arranged, general notes, the sheet scale and the title block
@@ -802,14 +1066,27 @@ async def sw_create_drawing(
         return _text({"error": "notes: at most 12 lines of up to 90 characters."}, True)
     if views is not None and not views:
         return _text({"error": "views: name at least one view, or leave it out for the standard set."}, True)
+    try:
+        standard = drafting_standard(drafting)
+    except ValueError as exc:
+        return _text({"error": str(exc)}, True)
     old = swbridge.addin_too_old(_who(), DRAWINGS_FROM, "Making drawings", device=_device())
     if old:
         return _text({"error": old}, True)
+    later = swbridge.addin_too_old(_who(), DRAFTING_FROM, "The dimensioning standard (10 mm first offset, 8 mm spacing, "
+                                   "3 mm breaks)", device=_device())
     args = {"doc": doc, "sheet": sheet, "projection": projection, "views": list(dict.fromkeys(views)) if views else None,
             "scale": [float(m.group(1)), float(m.group(2))] if m else None, "dimensions": dimensions,
             "properties": props or None, "name": name, "folder": folder, "notes": lines or None,
-            "centre_marks": centre_marks, "overwrite": overwrite}
-    return await _simple("create_drawing", args, timeout=600)
+            "centre_marks": centre_marks, "overwrite": overwrite, "drafting": standard}
+    res, _, err = await _run("create_drawing", args, timeout=600)
+    out = dict(res or {})
+    if later:
+        out["update_suggested"] = later
+    if err:
+        out["error"] = err
+        return _text(out, True)
+    return _text(out)
 
 
 DRAWING_API_FROM = "0.10.0"   # read_drawing and edit_drawing
@@ -833,6 +1110,7 @@ DRAWING_ACTIONS: dict[str, tuple[set[str], set[str]]] = {
     "properties": ({"set"}, set()),
     "sheet": (set(), {"scale", "projection"}),
     "bom": ({"view", "at"}, {"type", "balloons"}),
+    "standards": (set(), set(DRAFTING_DEFAULTS)),
 }
 _CHOICES = {"orientation": {"front", "top", "right", "left", "bottom", "back", "isometric"}, "direction": {"horizontal", "vertical"},
             "style": {"hidden_removed", "hidden_visible", "wireframe", "shaded", "shaded_edges"},
@@ -873,6 +1151,11 @@ def _drawing_action(i: int, a: Any) -> tuple[dict | None, str | None]:
         return None, f"action {i + 1} ({a['do']}): radius is 1..200 sheet mm"
     if "height" in out and not (isinstance(out["height"], (int, float)) and 1.8 <= out["height"] <= 20):
         return None, f"action {i + 1} ({a['do']}): height is 1.8..20 mm (3.5 for notes, 5 or 7 for headings)"
+    if a["do"] == "standards":
+        try:
+            return {"do": "standards", "drafting": drafting_standard({k: v for k, v in a.items() if k != "do"})}, None
+        except ValueError as exc:
+            return None, f"action {i + 1} (standards): {exc}"
     if a["do"] == "properties":
         props = out["set"]
         if not isinstance(props, dict) or not props or len(props) > 30 or any(
@@ -932,6 +1215,8 @@ async def sw_edit_drawing(
     if problems:
         return _text({"error": "Nothing was sent to SOLIDWORKS.", "input_problems": problems}, True)
     old = swbridge.addin_too_old(_who(), DRAWING_API_FROM, "Editing drawings", device=_device())
+    if not old and any(a["do"] == "standards" for a in checked):
+        old = swbridge.addin_too_old(_who(), DRAFTING_FROM, "The standards action", device=_device())
     if old:
         return _text({"error": old}, True)
     return await _simple("edit_drawing", {"doc": doc, "actions": checked}, timeout=600)

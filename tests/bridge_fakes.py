@@ -27,8 +27,9 @@ class Refused(Exception):
 
 class FakeCompanion:
     def __init__(self, base: str, handler, name: str = "TESTPC", approve_as=None, instances: int = 1,
-                 approve: bool = True, poll_wait: float = 2.0):
+                 approve: bool = True, poll_wait: float = 2.0, addin_version: str = "0.11.0"):
         self.base, self.handler, self.name = base, handler, name
+        self.addin_version = addin_version
         self.key = ec.generate_private_key(ec.SECP256R1())
         self.jwk = db.jwk_of(self.key.public_key())
         self.got: list[dict] = []          # verified command payloads
@@ -78,7 +79,7 @@ class FakeCompanion:
 
     # -------------------------------------------------------------- session
     def instance(self, i: int) -> dict:
-        return {"instance_id": db.ulid("swi"), "pid": 4000 + i, "sw_revision": "30.5.0", "addin_version": "0.11.0",
+        return {"instance_id": db.ulid("swi"), "pid": 4000 + i, "sw_revision": "30.5.0", "addin_version": self.addin_version,
                 "capabilities_sha256": "sha256:" + "0" * 64, "ui_responsive": True, "modal_dialog": False, "busy": None,
                 "docs": [{"title": "Box.SLDPRT", "path": "C:\\OS\\Box.SLDPRT", "kind": "part", "active": True, "unsaved": False}]}
 
@@ -204,7 +205,7 @@ class FakeCompanion:
                                             "command_id": cid, "device_id": self.device_id, "status": status,
                                             "params_sha256": cmd["params_sha256"], "started_at": started, "finished_at": db.iso(),
                                             "duration_ms": 1, "result": res if isinstance(res, dict) else {}, "error": error,
-                                            "files_out": files_out, "executor": {"addin_version": "0.11.0", "sw_revision": "30.5.0"}})
+                                            "files_out": files_out, "executor": {"addin_version": self.addin_version, "sw_revision": "30.5.0"}})
         self.last_receipt = r.json() if r.status_code == 200 else r.text
 
     def close(self):

@@ -216,6 +216,14 @@ namespace OpenSketch.Sw
                 case "arrange_dimensions":
                     ArrangeDimensions(m, drw);
                     return J.O();
+                case "standards":
+                {
+                    // the dimensioning standard (sw_tools.drafting), then every view's dimensions re-spaced by it
+                    var rows = ApplyDrafting(m, J.Obj(act, "drafting"));
+                    m.EditRebuild3();
+                    ArrangeDimensions(m, drw);
+                    return J.O("settings", rows);
+                }
                 case "centre_marks":
                 {
                     var targets = string.IsNullOrEmpty(J.Str(act, "view")) ? Views(drw) : new List<IView> { ViewNamed(drw, J.Str(act, "view")) };
@@ -263,7 +271,7 @@ namespace OpenSketch.Sw
                 }
                 case "bom": return ActBom(m, drw, act);
                 default:
-                    throw new UserError("Unknown action. Actions: view, projected, section, detail, move, scale, display, delete, rename, dimensions, arrange_dimensions, centre_marks, note, properties, sheet, bom.");
+                    throw new UserError("Unknown action. Actions: view, projected, section, detail, move, scale, display, delete, rename, dimensions, arrange_dimensions, centre_marks, note, properties, sheet, bom, standards.");
             }
         }
 

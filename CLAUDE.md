@@ -81,7 +81,7 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   (secrets CLOUDFLARE_API_TOKEN, FLY_CADOS_TOKEN; app fixed to cados). Python pins live in requirements.txt (image) and
   requirements-dev.txt (CI), with hashes.
 
-## Current state (v0.8 server, BIZOMAT CAD Automation for SOLIDWORKS 0.13.2)
+## Current state (v0.8 server, BIZOMAT CAD Automation for SOLIDWORKS 0.14.0)
 
 - KEVOS registered computers (`devicebridge.py`, router included in `server.py`): pairing (`/v2/devices/pair/*`, the
   signed-in page `/devices/pair`), device proofs (`Authorization: KEVOS-Device <JWS>`, ES256 by the computer's
@@ -95,7 +95,7 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   password, no accounts) pairing is taken only from the server's own machine. Tests: `tests/test_devicebridge.py`
   with the stand-in Companion `tests/bridge_fakes.py` (every SOLIDWORKS tool and the self test run through a
   computer), `tests/test_bridge_e2e.py` (slow: the C# Companion and add-in link, `solidworks/tests/BridgeProbe`).
-- MCP (`mcp_server.py`): one MCPServer "CADOS" with INSTRUCTIONS for SOLIDWORKS work and 31 tools: every `sw_`
+- MCP (`mcp_server.py`): one MCPServer "CADOS" with INSTRUCTIONS for SOLIDWORKS work and 34 tools: every `sw_`
   tool (`sw_tools.py`, `sw_selftest.py`, registered on `mcp` at import) plus `request_upload`. Every tool that reaches
   SOLIDWORKS takes an optional `device` (the `_routed` decorator sets `_DEVICE`/`_TOOL` for `_run`, `_geometry`, whose
   cache is per person and computer, and the status checks); `sw_list_devices`, `sw_command_status`,
@@ -307,11 +307,38 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   (AutoInsertCenterMarks2), note (CreateText2), properties, sheet (scale, projection), bom (InsertBomTable4 with the
   first BOM template in SOLIDWORKS' file locations, then AutoBalloon5). A failing action stops the list; the result
   says which, with what was done before it. `sw_get_drawing` ran in a real SOLIDWORKS on 15 Nov 2026; `sw_edit_drawing` not yet.
+- Professional modelling (add-in 0.14.0; `sw_tools.py`, `solver/define.js`, `assembly.py`, `solidworks/src/Addin/`
+  Placement.cs, Explode.cs, Drafting.cs, Plastics.cs, `Core/TreeOrder.cs`):
+  - Fully defined sketches: `sw_add_features(define="auto")` (the default; also in sw_batch steps) has the solver add
+    what an under-defined sketch lacks (`define.autoDefine`: relations first, then dimensions from the origin and
+    datum edges, each kept only if it removes a degree of freedom, by Jacobian rank), the result's notes list each
+    added item (`auto_defined`); "strict" refuses an under-defined sketch, "off" sends it as given. In SOLIDWORKS a
+    sketch still under-defined gets FullyDefineSketch and is marked warning if it stays so.
+  - Feature order: `position` "auto" (default) puts new shape features before the trailing fillets and chamfers
+    (`TreeOrder.InsertBefore`), or {"before"|"after": feature}, or "end"; the add-in rolls back (EditRollback), adds,
+    rolls forward and reports `inserted` and the state of every feature below. Expectations (volume, box) are not
+    checked when inserting above other features.
+  - Mates: `sw_mate_component` plans a mate scheme (`assembly.mate_scheme`: the largest coincident face, concentrics
+    by radius, then coincidents, each kept only if it removes motion; spin left free unless lock_rotation) and adds
+    the mates in one batch.
+  - Exploded views: `sw_explode` (op `explode`) makes one per configuration (all by default) from
+    `assembly.explode_plan` (direction from the concentric axis or seating face, away from the base part, snapped
+    to an axis; distance from clearance plus a gap) or given steps; the add-in checks each step moved the part the
+    intended way (GetSpecificComponentXForm) and tries another triad axis or the reverse until it did.
+  - Drawing standard: every new drawing gets `DRAFTING_DEFAULTS` (ISO base, first dimension 10 mm, then 8 mm, 3 mm
+    breaks, 1 mm gap, 2 mm extension, 3.5 mm text, 3 x 1 mm arrows, no trailing zeros) written for each dimension
+    type and read back; `drafting={...}` changes it; `sw_edit_drawing {"do": "standards"}` applies it to a drawing.
+    SOLIDWORKS 2022 has no per-dimension Break Lines API; the document break gap is set.
+  - SOLIDWORKS Plastics: `sw_plastics` (op `plastics`, probe | load): finds the Plastics add-in (registry, COM type
+    library, interop DLLs) and loads it. The study tools (material, gate, mesh, run, results) follow from a probe on
+    a real installation; the Plastics API reference could not be reached from the build container.
+  - Tools that need 0.14.0 say so through `swbridge.addin_too_old`; define and position work with older add-ins
+    (they add `update_suggested`). None of this has run in a real SOLIDWORKS yet.
 - `sw_selftest.py`: stages plate / shapes / assembly in `Documents\OpenSketch\selftest` (the plate stage ends with its drawing and a PDF of it), each step ok / check /
   failed with the reason; the first thing to run on a new PC. Tests run it against SimSW, a stand-in add-in built
   on the kernel and mate solver.
 - Add-in (`solidworks/`, .NET Framework 4.8 x64, SOLIDWORKS 2022 interop embedded; version in
-  `Directory.Build.props`, 0.13.2: TLS 1.2 for the direct link inside SOLIDWORKS; 0.13.1: the Companion's pause and resume fix): Core (Json, Geom, SketchPlan, BridgeClient; Bridge2: Crypto (ES256 JWS, JWK),
+  `Directory.Build.props`, 0.14.0: professional modelling (below); 0.13.2: TLS 1.2 for the direct link inside SOLIDWORKS; 0.13.1: the Companion's pause and resume fix): Core (Json, Geom, SketchPlan, BridgeClient; Bridge2: Crypto (ES256 JWS, JWK),
   Wire (ids, times, 4-byte-length frames), ReplayGuard, PipeLink (the add-in's pipe client: reader thread for pings and
   cancels, one worker for commands, outbox across reconnects, at-most-once by command id), CloudLink and
   CompanionEngine (the Companion's core: signed long poll, verification, routing to a SOLIDWORKS session, spool,

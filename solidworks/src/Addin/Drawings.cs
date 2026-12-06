@@ -81,6 +81,8 @@ namespace OpenSketch.Sw
                 m = app.NewDocument(tmpl, (int)size.Paper, size.W / 1000, size.H / 1000) as IModelDoc2;
                 if (m == null) throw new UserError("SOLIDWORKS did not make a new drawing from " + tmpl + ".");
                 var drw = (IDrawingDoc)m;
+                // the dimensioning standard first, so the inserted dimensions are placed and spaced by it
+                var drafting = ApplyDrafting(m, J.Obj(a, "drafting"));
                 var sheet = drw.GetCurrentSheet() as ISheet;
                 var props = sheet?.GetProperties2() as double[];
                 // the template may bring its own sheet size: lay out on the sheet there really is
@@ -241,6 +243,7 @@ namespace OpenSketch.Sw
                                         "scale", Num(num) + ":" + Num(den), "projection", third ? "third angle" : "first angle"),
                            "model_size_mm", J.L(Math.Round(ext[0], 1), Math.Round(ext[1], 1), Math.Round(ext[2], 1)),
                            "views", views, "dimensions", dims, "properties", set.Count > 0 ? set : null,
+                           "drafting", drafting.Count > 0 ? drafting : null,
                            "active", "The drawing is now the active document.",
                            "notes", notes.Count > 0 ? notes : null);
             }
@@ -346,6 +349,17 @@ namespace OpenSketch.Sw
         /// <summary>SOLIDWORKS' Auto Arrange on each view's dimensions: spaced off the outline, smaller inside larger.</summary>
         static void ArrangeDimensions(IModelDoc2 m, IDrawingDoc drw)
         {
+            // spaced by the drawing's own dimension-to-dimension offset (the standard: 8 mm), else 6 mm
+            var space = 0.006;
+            try
+            {
+                var v0 = m.Extension.GetUserPreferenceDouble((int)swUserPreferenceDoubleValue_e.swDetailingDimToDimOffset,
+                                                             (int)swUserPreferenceOption_e.swDetailingLinearDimension);
+                if (v0 > 0.0005 && v0 < 0.05) space = v0;
+            }
+            catch (Exception)
+            {
+            }
             var first = drw.GetFirstView() as IView;
             for (var v = first?.GetNextView() as IView; v != null; v = v.GetNextView() as IView)
             {
@@ -355,7 +369,7 @@ namespace OpenSketch.Sw
                     var n = 0;
                     for (var dd = v.GetFirstDisplayDimension5(); dd != null; dd = dd.GetNext5())
                         if (dd.GetAnnotation() is IAnnotation an && an.Select3(true, null)) n++;
-                    if (n > 0) m.Extension.AlignDimensions((int)swAlignDimensionType_e.swAlignDimensionType_AutoArrange, 0.006);
+                    if (n > 0) m.Extension.AlignDimensions((int)swAlignDimensionType_e.swAlignDimensionType_AutoArrange, space);
                 }
                 catch (Exception)
                 {

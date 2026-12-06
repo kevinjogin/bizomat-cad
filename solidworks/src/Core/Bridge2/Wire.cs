@@ -19,12 +19,13 @@ namespace OpenSketch.Sw.Bridge
         /// <summary>The pipe a Windows user's companion listens on: one per user, so two users on one PC never meet.</summary>
         public static string PipeName(string userSid) => "KEVOS.Bridge." + (userSid ?? "user");
 
-        /// <summary>The 21 add-in ops a command may name (exactly the v1 ops; Commands.Run handles each).</summary>
+        /// <summary>The add-in ops a command may name: the 21 v1 ops, then explode and plastics (0.14.0); Commands.Run
+        /// handles each.</summary>
         public static readonly HashSet<string> Ops = new HashSet<string>
         {
             "ping", "status", "read", "read_drawing", "geometry", "screenshot", "export", "open_document", "create_document",
             "save", "import", "add_features", "batch", "insert_component", "add_mate", "set_parameter", "set_equation",
-            "delete", "undo", "create_drawing", "edit_drawing"
+            "delete", "undo", "create_drawing", "edit_drawing", "explode", "plastics"
         };
     }
 

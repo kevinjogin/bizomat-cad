@@ -38,6 +38,8 @@ namespace OpenSketch.Sw
             var summary = J.Str(a, "summary");
             var stopped = (string)null;
             var cancelled = false;
+            var placed = PlaceNewFeatures(m, a, feats);
+            Dictionary<string, object> placedRes = null;
             m.Extension.StartRecordingUndoObject();
             try
             {
@@ -83,6 +85,8 @@ namespace OpenSketch.Sw
             finally
             {
                 m.Extension.FinishRecordingUndoObject2("BIZOMAT: " + (string.IsNullOrEmpty(summary) ? feats.Count + " features" : summary), false);
+                placedRes = placed == null ? null : new Dictionary<string, object>();
+                RollForward(m, placed, placedRes);
             }
             m.EditRebuild3();
             if (owner != null)
@@ -92,7 +96,9 @@ namespace OpenSketch.Sw
             }
             var res = J.O("doc", Ref(m), "title", m.GetTitle(), "features", rows, "body", Body(m),
                           "made", rows.Count(r => J.Str((Dictionary<string, object>)r, "state") != "error"), "of", feats.Count);
-            if (owner != null) res["note"] = $"Edited in its own window; the assembly {owner.GetTitle()} was rebuilt. Save the part with sw_save.";
+            if (placedRes != null)
+                foreach (var kv in placedRes) res[kv.Key] = kv.Value;
+            if (owner != null) res["note"] = (res.ContainsKey("note") ? res["note"] + " " : "") + $"Edited in its own window; the assembly {owner.GetTitle()} was rebuilt. Save the part with sw_save.";
             if (stopped != null)
             {
                 res["stopped_at"] = stopped;

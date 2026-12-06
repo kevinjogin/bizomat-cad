@@ -38,7 +38,7 @@ two work together: [docs/SITE-CAD-INTEGRATION.md](docs/SITE-CAD-INTEGRATION.md).
 
 ## 1. Product purpose
 
-- **SOLIDWORKS MCP server** (`opensketch/mcp_server.py`, `sw_tools.py`): one MCP server with 31 tools at `/mcp` (and
+- **SOLIDWORKS MCP server** (`opensketch/mcp_server.py`, `sw_tools.py`): one MCP server with 34 tools at `/mcp` (and
   the older `/solidworks/mcp`), signed in with OAuth (`mcpauth.py`): sketches, features, assemblies, drawings,
   exports, previews, measurements, the self test.
 - **CAD automation engine**: the feature registry (`opensketch/features/`), the build123d/OpenCascade kernel

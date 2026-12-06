@@ -75,6 +75,8 @@ OPS: dict[str, tuple[str, str]] = {
     "insert_component": ("modify", "low"), "add_mate": ("modify", "low"), "set_parameter": ("modify", "low"),
     "set_equation": ("modify", "low"), "delete": ("delete", "high"), "undo": ("modify", "high"),
     "create_drawing": ("create", "medium"), "edit_drawing": ("modify", "medium"),
+    # add-in 0.14.0
+    "explode": ("modify", "low"), "plastics": ("modify", "medium"),
 }
 
 TERMINAL = {"succeeded", "failed", "cancelled", "expired", "rejected", "denied", "unknown"}
@@ -84,6 +86,8 @@ def risk_of(op: str, params: dict) -> str:
     """The op's risk, raised for the arguments that make it destructive (the add-in asks the person for these)."""
     risk = OPS.get(op, ("modify", "high"))[1]
     if op == "delete" and params.get("dry_run"):
+        return "low"
+    if op == "plastics" and params.get("action") in ("probe", "results"):
         return "low"
     if (op == "save" and params.get("path")) or (op == "create_drawing" and params.get("overwrite")) or \
             (op == "set_parameter" and params.get("remove")) or \

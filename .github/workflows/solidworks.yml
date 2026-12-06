@@ -7,6 +7,10 @@
 # recreates a release (the floating addin-latest and bridge-latest of before 4 Dec 2026 failed on 26 Nov 2026: "tag_name
 # was used by an immutable release"; bridge-latest stays at 0.13.1). A build of a version already published publishes
 # nothing: bump <Version> in solidworks/Directory.Build.props for a new release (tests/test_installer.py).
+#
+# Run it by hand on main (Actions > SOLIDWORKS add-in > Run workflow) to publish a version merged with [skip ci]: while
+# production runs in the Fly app bizomat, merges that touch deploy.yml's paths carry [skip ci] so it does not deploy the
+# stopped cados app, and that skips this workflow's push run too.
 name: SOLIDWORKS add-in
 
 on:
@@ -41,7 +45,7 @@ jobs:
           name: OpenSketch-SOLIDWORKS
           path: solidworks/dist/OpenSketch-SOLIDWORKS
       - name: Publish the add-in package once per version, as release addin-v<version> (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -99,7 +103,7 @@ jobs:
           name: BIZOMAT-CAD-Automation-MSI
           path: installer/out
       - name: Publish the installer once per version, as release bridge-v<version>
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/bridge-v'))
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/bridge-v'))
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

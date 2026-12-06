@@ -127,7 +127,10 @@ MCP tools add `error_code` beside `error` in their JSON.
 
 ## 8. Ops and risk
 
-The 21 add-in ops are v1's, with the same arguments and results. Each command carries `effect` and `risk`;
+The 21 add-in ops are v1's, with the same arguments and results, plus two since add-in 0.14.0: `explode`
+(modify, low: exploded views of an assembly, one per configuration) and `plastics` (SOLIDWORKS Plastics: `probe`
+reads, the other actions modify, medium). A Companion older than 0.14.0 refuses them with `UNKNOWN_OP`; the MCP
+tools say which add-in is needed first. Each command carries `effect` and `risk`;
 `risk: high` marks the ones the add-in asks the person about before running them:
 `delete` (not a dry run), `undo`, `save` with `path`, `create_drawing` with `overwrite`, `set_parameter` with
 `remove`, `edit_drawing` with a `delete` action (`devicebridge.risk_of`, `Bridge.Destructive`).
