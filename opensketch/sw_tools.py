@@ -137,6 +137,17 @@ Drafting practice (AS 1100.101 and 201, ISO 128, ISO 129-1), for drawings a work
   1:5, 1:10, 2:1, 5:1) at which the views fill the area without crowding; leave the scale out to get one.
 - Dimensions sit outside the outline, between views where two views share them, never to hidden lines, smaller
   inside larger, grouped by feature. Shape and size of a feature in the view that shows it true; no duplicates.
+- Spacing and lines (set on every drawing, ISO 129-1 / AS 1100.201): the first dimension line 10 mm from the
+  outline, each next one 8 mm further out (parallel dimensions stacked, never closer), dimension and extension
+  lines broken 3 mm where they cross, a 1 mm gap between the outline and an extension line, extension lines 2 mm
+  past the dimension line, 3.5 mm text, closed filled arrows. Crossing lines are a last resort: arrange so they do
+  not cross (smaller dimensions inside larger, chains on one line, dimensions on the side of the view they
+  belong to). sw_create_drawing applies the standard (drafting changes it); sw_edit_drawing {"do": "standards"}
+  applies it to an existing drawing and re-spaces every view's dimensions. The reply's drafting list shows what
+  SOLIDWORKS holds; tell the user any setting that did not take.
+- Dimension from the manufacturing view: the datum faces the machinist clamps and measures from, sizes in the
+  order the part is made (stock size, then features from the datums), holes by position from the datums and by
+  diameter (with depth or THRU), threads by their designation, radii and chamfers as R and C callouts.
 - Notes: units, do not scale, deburr, general tolerance (ISO 2768-m unless the user gives one). Tolerances that
   matter for fit or function go on the dimension itself (add them in the model or tell the user). Title block:
   title, drawing number, revision, material, finish, drawn by and date when known.
@@ -973,6 +984,43 @@ DRAWINGS_FROM = "0.9.1"   # create_drawing with view layout, centre marks, notes
 DEFAULT_NOTES = ["NOTES:", "1. ALL DIMENSIONS IN MILLIMETRES.", "2. DO NOT SCALE DRAWING.",
                  "3. REMOVE BURRS AND SHARP EDGES.", "4. GENERAL TOLERANCES: ISO 2768-m."]
 DRAWING_VIEWS = Literal["front", "top", "right", "left", "bottom", "back", "isometric"]
+# The dimensioning standard every drawing gets (ISO 129-1, ISO 128, ISO 3098; AS 1100.101/201 follow them): the first
+# dimension line 10 mm off the outline, each next one 8 mm further, lines broken 3 mm where they cross, a 1 mm gap
+# between the outline and an extension line, which runs 2 mm past its dimension line, 3.5 mm text, closed filled
+# arrows 3 x 1 mm, no trailing zeros, leading zeros shown. `drafting` on sw_create_drawing (or the "standards" action)
+# changes any of these; base "keep" leaves the template's standard.
+DRAFTING_DEFAULTS: dict[str, Any] = {
+    "base": "ISO", "first_offset": 10.0, "spacing": 8.0, "break_gap": 3.0, "extension_gap": 1.0,
+    "extension_beyond": 2.0, "text_height": 3.5, "arrow_length": 3.0, "arrow_width": 1.0,
+    "trailing_zeros": False, "leading_zeros": True,
+}
+_DRAFTING_MM = {"first_offset": (2, 40), "spacing": (2, 30), "break_gap": (0, 10), "extension_gap": (0, 5),
+                "extension_beyond": (0, 10), "text_height": (1.8, 10), "arrow_length": (1, 10), "arrow_width": (0.3, 5)}
+DRAFTING_BASES = ("ISO", "ANSI", "DIN", "JIS", "BS", "GB", "keep")
+DRAFTING_FROM = "0.14.0"
+
+
+def drafting_standard(overrides: dict | None) -> dict:
+    """The standard sent to the add-in: the defaults with the given keys changed. ValueError names a bad key or value."""
+    out = dict(DRAFTING_DEFAULTS)
+    for k, v in (overrides or {}).items():
+        if k == "base":
+            if v not in DRAFTING_BASES:
+                raise ValueError(f"drafting base must be one of {', '.join(DRAFTING_BASES)}")
+        elif k in ("trailing_zeros", "leading_zeros"):
+            if not isinstance(v, bool):
+                raise ValueError(f"drafting {k} must be true or false")
+        elif k in _DRAFTING_MM:
+            lo, hi = _DRAFTING_MM[k]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi:
+                raise ValueError(f"drafting {k} must be {lo} to {hi} mm")
+            v = float(v)
+        else:
+            raise ValueError(f"drafting has no {k!r}; keys: {', '.join(DRAFTING_DEFAULTS)}")
+        out[k] = v
+    if out["spacing"] > out["first_offset"] + 20:
+        raise ValueError("drafting spacing that far above first_offset puts dimensions off the views")
+    return out
 _SCALE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$")
 
 
@@ -990,7 +1038,13 @@ async def sw_create_drawing(
         folder: Annotated[str | None, Field(description="Windows folder; default the model's own folder")] = None,
         notes: Annotated[list[str] | None, Field(description="General notes, one line each, placed bottom left. Omit for the standard set (units, do not scale, deburr, ISO 2768-m general tolerances); [] for none")] = None,
         centre_marks: Annotated[bool, Field(description="Centre marks on holes and slots, centre lines on cylinders")] = True,
-        overwrite: Annotated[bool, Field(description="Replace a drawing of the same name (closing it if open) instead of making Name_2")] = False, device: _DEV = None) -> CallToolResult:
+        overwrite: Annotated[bool, Field(description="Replace a drawing of the same name (closing it if open) instead of making Name_2")] = False,
+        drafting: Annotated[dict | None, Field(description=(
+            "Change the dimensioning standard (mm): base (ISO default, ANSI, DIN, JIS, BS, GB, keep), first_offset (10: "
+            "outline to the first dimension line), spacing (8: between dimension lines), break_gap (3: where lines "
+            "cross), extension_gap (1), extension_beyond (2), text_height (3.5), arrow_length (3), arrow_width (1), "
+            "trailing_zeros (false), leading_zeros (true). Omit for the standard as it is"))] = None,
+        device: _DEV = None) -> CallToolResult:
     """A native SOLIDWORKS drawing (.SLDDRW) of a part or assembly, from the user's default drawing template, set out
     as a drafter would: the views a fixed gap apart and centred above the title block, the isometric beside them,
     centre marks and lines, the model's dimensions auto-arranged, general notes, the sheet scale and the title block
@@ -1012,14 +1066,27 @@ async def sw_create_drawing(
         return _text({"error": "notes: at most 12 lines of up to 90 characters."}, True)
     if views is not None and not views:
         return _text({"error": "views: name at least one view, or leave it out for the standard set."}, True)
+    try:
+        standard = drafting_standard(drafting)
+    except ValueError as exc:
+        return _text({"error": str(exc)}, True)
     old = swbridge.addin_too_old(_who(), DRAWINGS_FROM, "Making drawings", device=_device())
     if old:
         return _text({"error": old}, True)
+    later = swbridge.addin_too_old(_who(), DRAFTING_FROM, "The dimensioning standard (10 mm first offset, 8 mm spacing, "
+                                   "3 mm breaks)", device=_device())
     args = {"doc": doc, "sheet": sheet, "projection": projection, "views": list(dict.fromkeys(views)) if views else None,
             "scale": [float(m.group(1)), float(m.group(2))] if m else None, "dimensions": dimensions,
             "properties": props or None, "name": name, "folder": folder, "notes": lines or None,
-            "centre_marks": centre_marks, "overwrite": overwrite}
-    return await _simple("create_drawing", args, timeout=600)
+            "centre_marks": centre_marks, "overwrite": overwrite, "drafting": standard}
+    res, _, err = await _run("create_drawing", args, timeout=600)
+    out = dict(res or {})
+    if later:
+        out["update_suggested"] = later
+    if err:
+        out["error"] = err
+        return _text(out, True)
+    return _text(out)
 
 
 DRAWING_API_FROM = "0.10.0"   # read_drawing and edit_drawing
@@ -1043,6 +1110,7 @@ DRAWING_ACTIONS: dict[str, tuple[set[str], set[str]]] = {
     "properties": ({"set"}, set()),
     "sheet": (set(), {"scale", "projection"}),
     "bom": ({"view", "at"}, {"type", "balloons"}),
+    "standards": (set(), set(DRAFTING_DEFAULTS)),
 }
 _CHOICES = {"orientation": {"front", "top", "right", "left", "bottom", "back", "isometric"}, "direction": {"horizontal", "vertical"},
             "style": {"hidden_removed", "hidden_visible", "wireframe", "shaded", "shaded_edges"},
@@ -1083,6 +1151,11 @@ def _drawing_action(i: int, a: Any) -> tuple[dict | None, str | None]:
         return None, f"action {i + 1} ({a['do']}): radius is 1..200 sheet mm"
     if "height" in out and not (isinstance(out["height"], (int, float)) and 1.8 <= out["height"] <= 20):
         return None, f"action {i + 1} ({a['do']}): height is 1.8..20 mm (3.5 for notes, 5 or 7 for headings)"
+    if a["do"] == "standards":
+        try:
+            return {"do": "standards", "drafting": drafting_standard({k: v for k, v in a.items() if k != "do"})}, None
+        except ValueError as exc:
+            return None, f"action {i + 1} (standards): {exc}"
     if a["do"] == "properties":
         props = out["set"]
         if not isinstance(props, dict) or not props or len(props) > 30 or any(
@@ -1142,6 +1215,8 @@ async def sw_edit_drawing(
     if problems:
         return _text({"error": "Nothing was sent to SOLIDWORKS.", "input_problems": problems}, True)
     old = swbridge.addin_too_old(_who(), DRAWING_API_FROM, "Editing drawings", device=_device())
+    if not old and any(a["do"] == "standards" for a in checked):
+        old = swbridge.addin_too_old(_who(), DRAFTING_FROM, "The standards action", device=_device())
     if old:
         return _text({"error": old}, True)
     return await _simple("edit_drawing", {"doc": doc, "actions": checked}, timeout=600)

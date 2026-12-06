@@ -177,11 +177,11 @@ namespace OpenSketch.Sw
         {
             var ops = new Dictionary<string, object>();
             foreach (var op in Protocol.Ops) ops[op] = 1.0;
-            ops["create_drawing"] = 2.0;   // the 0.9.1 layout, centre marks, notes, overwrite
+            ops["create_drawing"] = 3.0;   // 2: the 0.9.1 layout, centre marks, notes, overwrite; 3: the drafting standard (0.14.0)
             return J.O("ops", ops,
                        "feature_types", J.L("sketch", "plane", "extrude", "revolve", "sweep", "loft", "hole", "fillet", "chamfer", "shell", "draft", "mirror", "linear_pattern", "circular_pattern"),
                        "mate_types", J.L("coincident", "concentric", "parallel", "perpendicular", "distance", "angle", "lock", "hinge", "limit_distance", "limit_angle"),
-                       "drawing_actions", J.L("view", "projected", "section", "detail", "move", "scale", "display", "delete", "rename", "dimensions", "arrange_dimensions", "centre_marks", "note", "properties", "sheet", "bom"),
+                       "drawing_actions", J.L("view", "projected", "section", "detail", "move", "scale", "display", "delete", "rename", "dimensions", "arrange_dimensions", "centre_marks", "note", "properties", "sheet", "bom", "standards"),
                        "export_formats", J.L("step", "stl", "x_t", "igs", "sldprt", "sldasm", "slddrw", "pdf", "dwg", "dxf"),
                        "confirms_destructive", Settings.ConfirmDestructive);
         }

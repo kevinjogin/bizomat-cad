@@ -71,3 +71,34 @@ def test_the_guide_teaches_professional_practice():
     g = sw_tools.sw_get_guide()
     for words in ("fully defined", "fillets and chamfers", "design intent", "rollback", "position"):
         assert words in g, words
+
+
+# ----------------------------------------------------------------------------- drawing standard
+
+def test_the_drafting_standard_defaults_to_the_owners_rules():
+    d = sw_tools.drafting_standard(None)
+    assert d["first_offset"] == 10 and d["spacing"] == 8 and d["break_gap"] == 3 and d["base"] == "ISO"
+    assert d["extension_gap"] == 1 and d["extension_beyond"] == 2 and d["text_height"] == 3.5
+    assert d["trailing_zeros"] is False and d["leading_zeros"] is True
+    assert sw_tools.drafting_standard({"spacing": 7, "base": "keep"})["spacing"] == 7.0
+
+
+@pytest.mark.parametrize("bad", [{"spacing": 0.5}, {"first_offset": "10"}, {"base": "AS"}, {"colour": "red"},
+                                 {"trailing_zeros": 1}, {"text_height": True}])
+def test_a_bad_drafting_value_is_refused(bad):
+    with pytest.raises(ValueError):
+        sw_tools.drafting_standard(bad)
+
+
+def test_the_standards_action_is_checked_and_carries_the_whole_standard():
+    out, problem = sw_tools._drawing_action(0, {"do": "standards", "spacing": 9})
+    assert problem is None and out["do"] == "standards" and out["drafting"]["spacing"] == 9 and out["drafting"]["first_offset"] == 10
+    out, problem = sw_tools._drawing_action(0, {"do": "standards", "gap": 3})
+    assert out is None and "unknown gap" in problem
+    out, problem = sw_tools._drawing_action(0, {"do": "standards", "break_gap": 30})
+    assert out is None and "break_gap" in problem
+
+
+def test_the_guide_has_the_spacing_rules():
+    g = sw_tools.sw_get_guide()
+    assert "10 mm from the" in g and "8 mm further" in g and "3 mm where they cross" in g
