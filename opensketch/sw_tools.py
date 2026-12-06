@@ -105,6 +105,19 @@ Professional modelling practice (follow it on every command, as a senior SOLIDWO
   with references in each component's PART coordinates ({"component": "<SOLIDWORKS component name, e.g.
   Bracket-1>", "plane": {...} | "axis": {...} | "ref": "Front Plane"}). sw_find_mate_candidates suggests mates.
   sw_check_interference at the end.
+Professional assembly practice:
+- The first component is the base: fixed, its origin on the assembly origin, its planes on the assembly's.
+  Every other component is mated, never left floating or fixed in space.
+- Insert each part at its assembled position (position and rotation), then sw_mate_component chooses its mates
+  the way an experienced user does: coincident on the seating face (primary datum), concentric on the bore or
+  shaft that locates it, then the next contact faces, with no redundant mates. Mate to planes and axes of the
+  part it sits on, not to the base for everything (mates follow the assembly order).
+- Leave free what moves in the real product (a shaft turns, a slider slides) and say so; add limit or angle
+  mates to hold a mechanism in a working position. Fasteners: concentric plus coincident under the head.
+- sw_explode makes an exploded view in every configuration (base fixed, parts off in reverse assembly order
+  along their axes). Use it for assembly drawings (an isometric of the exploded view, a parts list, balloons).
+SOLIDWORKS Plastics: sw_plastics(action="probe") reports whether the Plastics add-in is installed and loaded and
+  which API it offers on that computer; pass on what it found. The simulation commands are built on that.
 - Global variables and equations are SOLIDWORKS' own (Tools > Equations): sw_set_parameter, sw_set_equation.
 - Standard fasteners and bearings: sw_standard_part (ISO sizes) saves them as parts you can insert.
 - Drawings: sw_create_drawing makes a native .SLDDRW of a saved part or assembly (sheet A4 to A0, third or first
@@ -853,6 +866,104 @@ async def sw_find_mate_candidates(doc: _DOC = None, device: _DEV = None) -> Call
     except GEOM_ERRORS + (assembly.AssemblyError,) as exc:
         return _text({"error": str(exc)}, True)
     return _text({"candidates": res})
+
+
+@mcp.tool()
+@_routed
+async def sw_mate_component(component: Annotated[str, Field(description="The component to mate (SOLIDWORKS name, e.g. Pin-1), already in its assembled place")],
+                            doc: _DOC = None,
+                            to: Annotated[list[str] | None, Field(description="Components it may mate to (default: any it touches)")] = None,
+                            lock_rotation: Annotated[bool, Field(description="Also stop a round part turning about its axis, where a face allows")] = False,
+                            apply: Annotated[bool, Field(description="Add the mates in SOLIDWORKS (all or none); false only proposes them")] = True,
+                            device: _DEV = None) -> CallToolResult:
+    """Choose and add the right mates for one component, as a professional SOLIDWORKS user would, from the faces it
+    touches: coincident on its largest seating face (the primary datum), concentric on the bore or shaft that
+    locates it, then the other contact faces, each only if it stops a motion the others left (no redundant mates).
+    Round parts keep their spin (pins, shafts, screws turn) unless lock_rotation. Insert the component at its
+    assembled position first (sw_insert_component position/rotation). Returns the mates with why each was chosen,
+    the degrees of freedom left and what the part can still do (add a distance, angle or limit mate for those)."""
+    try:
+        g = await _geometry(doc)
+        if g["kind"] != "assembly":
+            return _text({"error": "Mates need an assembly."}, True)
+        scheme = await _cad(assembly.mate_scheme, g["doc"], component, to, lock_rotation)
+    except GEOM_ERRORS + (assembly.AssemblyError,) as exc:
+        return _text({"error": str(exc)}, True)
+    if not apply or not scheme["mates"]:
+        return _text(dict(scheme, applied=False))
+    steps = [{"op": "add_mate", "args": _mate_args(dict(m["mate"], doc=doc))} for m in scheme["mates"]]
+    res, _, err = await _run("batch", {"doc": doc, "steps": steps, "summary": f"Mate {scheme['component']}"}, timeout=300)
+    out = dict(scheme, applied=not err and (res or {}).get("ok", True), solidworks=res)
+    if err:
+        out["error"] = err
+        return _text(out, True)
+    return _text(out, not out["applied"])
+
+
+EXPLODE_FROM = "0.14.0"   # the add-in's explode op
+
+
+@mcp.tool()
+@_routed
+async def sw_explode(doc: _DOC = None,
+                     configurations: Annotated[list[str] | None, Field(description="Configuration names; default every configuration")] = None,
+                     steps: Annotated[list[dict] | None, Field(description=(
+                         'Your own steps instead of the planned ones: [{"components": ["Pin-1"], "direction": [x,y,z] '
+                         '(assembly coordinates), "distance": mm}], in the order they come apart'))] = None,
+                     gap: Annotated[float | None, Field(description="Clearance between parts once exploded, mm (default from the assembly size)")] = None,
+                     collapse: Annotated[bool, Field(description="Show the assembly collapsed again afterwards")] = True,
+                     device: _DEV = None) -> CallToolResult:
+    """Make an exploded view in each configuration of an assembly (all of them by default), as a SOLIDWORKS user
+    sets one out: the base part stays, every other part comes off in reverse assembly order along the axis of the
+    bore or shaft that locates it (else away from the face it seats on), clear of the part it mates to, stacks kept
+    in order. Each step is checked in SOLIDWORKS (the part must move the planned way). Use the views in drawings
+    (an isometric of the exploded view with balloons and a parts list) and in sw_preview."""
+    old = swbridge.addin_too_old(_who(), EXPLODE_FROM, "Exploded views", device=_device())
+    if old:
+        return _text({"error": old, "error_code": "UPDATE_NEEDED"}, True)
+    plan = steps
+    if not plan:
+        try:
+            g = await _geometry(doc)
+            if g["kind"] != "assembly":
+                return _text({"error": "Exploded views need an assembly."}, True)
+            plan = await _cad(assembly.explode_plan, g["doc"], gap)
+        except GEOM_ERRORS + (assembly.AssemblyError,) as exc:
+            return _text({"error": str(exc)}, True)
+        if not plan:
+            return _text({"error": "Nothing to explode: the assembly needs at least two visible components."}, True)
+    else:
+        for i, st in enumerate(plan, 1):
+            if not (isinstance(st, dict) and isinstance(st.get("components"), list) and st["components"]
+                    and isinstance(st.get("direction"), list) and len(st["direction"]) == 3
+                    and isinstance(st.get("distance"), (int, float)) and st["distance"] > 0):
+                return _text({"error": f'step {i}: give {{"components": [...], "direction": [x,y,z], "distance": mm > 0}}'}, True)
+    res, _, err = await _run("explode", {"doc": doc, "steps": plan, "configurations": configurations, "collapse": collapse},
+                             timeout=600)
+    out = dict(res or {}, plan=plan)
+    if err:
+        out["error"] = err
+        return _text(out, True)
+    return _text(out)
+
+
+PLASTICS_FROM = "0.14.0"
+
+
+@mcp.tool()
+@_routed
+async def sw_plastics(action: Annotated[Literal["probe", "load"], Field(description=(
+                          "probe: is SOLIDWORKS Plastics installed and loaded, and which API it offers (read only); "
+                          "load: load the Plastics add-in into SOLIDWORKS"))] = "probe",
+                      device: _DEV = None) -> CallToolResult:
+    """SOLIDWORKS Plastics on the user's computer: probe reports whether the Plastics add-in is installed and loaded
+    and lists the interfaces and methods of its API as installed there (its type library and interop assemblies).
+    Plastics simulations (fill, pack, warp: material, gate, mesh, results) are built on that report; until then,
+    tell the user what probe found and that the simulation commands follow."""
+    old = swbridge.addin_too_old(_who(), PLASTICS_FROM, "SOLIDWORKS Plastics", device=_device())
+    if old:
+        return _text({"error": old, "error_code": "UPDATE_NEEDED"}, True)
+    return await _simple("plastics", {"action": action}, timeout=180)
 
 
 # ----------------------------------------------------------------------------- drawings

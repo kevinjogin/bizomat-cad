@@ -1049,3 +1049,217 @@ def mate_candidates(asm: dict, limit: int = 80) -> list[dict]:
                                          {"component": b["id"], "plane": {"point": [_clean(v, 4) for v in y["p"]], "normal": [_clean(v, 5) for v in y["n"]]}}]})
     out.sort(key=lambda m: (m["components"], m["type"] != "concentric", -max(m.get("areas") or [0])))
     return out[:limit]
+
+
+# ----------------------------------------------------------------------------- mate schemes and exploded views
+
+def _ref_rows(ref: dict) -> np.ndarray:
+    """The motions a mate reference stops, as rows on the moving part's twist (w, v) in its own coordinates (a point x
+    moves by v + w x x): a face coincident with another stops the slide along its normal and the two tilts; an axis
+    concentric with another stops the two slides across it and the two tilts of it."""
+    if "plane" in ref:
+        p = np.array(ref["plane"]["point"], float)
+        n = np.array(ref["plane"]["normal"], float)
+        n = n / np.linalg.norm(n)
+        u1 = np.cross(n, [1.0, 0, 0] if abs(n[0]) < 0.9 else [0, 1.0, 0])
+        u1 /= np.linalg.norm(u1)
+        u2 = np.cross(n, u1)
+        return np.array([np.r_[np.cross(p, n), n], np.r_[u1, 0, 0, 0], np.r_[u2, 0, 0, 0]])
+    p = np.array(ref["axis"]["point"], float)
+    d = np.array(ref["axis"]["dir"], float)
+    d = d / np.linalg.norm(d)
+    e1 = np.cross(d, [1.0, 0, 0] if abs(d[0]) < 0.9 else [0, 1.0, 0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(d, e1)
+    rows = []
+    for x in (p, p + 10 * d):
+        for e in (e1, e2):
+            rows.append(np.r_[np.cross(x, e), e])
+    return np.array(rows)
+
+
+def _rank(rows: list[np.ndarray]) -> int:
+    return int(np.linalg.matrix_rank(np.vstack(rows), tol=1e-6)) if rows else 0
+
+
+def _free_motions(rows: list[np.ndarray]) -> list[str]:
+    """What the part can still do, in words, from the null space of its mate rows."""
+    if not rows:
+        return ["free: not mated"]
+    A = np.vstack(rows)
+    _, s, vt = np.linalg.svd(A)
+    rank = int((s > 1e-6).sum())
+    out = []
+    for t in vt[rank:]:
+        w, v = t[:3], t[3:]
+        if np.linalg.norm(w) < 1e-6:
+            d = v / np.linalg.norm(v)
+            out.append("slides along " + str([_clean(x, 3) for x in d]))
+        else:
+            d = w / np.linalg.norm(w)
+            out.append("turns about " + str([_clean(x, 3) for x in d]))
+    return out
+
+
+def _is_spin(rows: list[np.ndarray], axis_ref: dict) -> bool:
+    """Whether the only motion left is the spin about this concentric axis (a pin, a shaft, a screw)."""
+    A = np.vstack(rows)
+    _, s, vt = np.linalg.svd(A)
+    if int((s > 1e-6).sum()) != 5:
+        return False
+    t = vt[-1]
+    w, v = t[:3], t[3:]
+    if np.linalg.norm(w) < 1e-6:
+        return False
+    p = np.array(axis_ref["axis"]["point"], float)
+    d = np.array(axis_ref["axis"]["dir"], float)
+    d = d / np.linalg.norm(d)
+    k = w / np.linalg.norm(w)
+    return abs(abs(float(k @ d)) - 1) < 1e-6 and np.linalg.norm(v / np.linalg.norm(w) + np.cross(k, p)) < 1e-3 * max(1.0, np.linalg.norm(p))
+
+
+def mate_scheme(asm: dict, component: str, to: list[str] | None = None, lock_rotation: bool = False) -> dict:
+    """The mates a professional gives one component, from the faces it already touches (the component must be in its
+    assembled place): the largest seating face first (coincident, the primary datum), then the locating bores and
+    shafts (concentric, largest first), then the other contact faces, each kept only if it stops a motion the earlier
+    ones left (no redundant mates). A round part keeps its spin about its axis unless lock_rotation (a pin, a shaft, a
+    screw turns). `to`: the components it may mate to (default: any other). Returns {component, mates, dof_left,
+    free, notes}; each mate is ready for add_mate."""
+    names = {c["id"]: c.get("name", c["id"]) for c in asm.get("components", [])}
+    if component not in names and component not in names.values():
+        raise AssemblyError(f"No component {component} in the assembly.")
+    cid = component if component in names else next(k for k, v in names.items() if v == component)
+    allowed = set(to) if to else None
+    cands = []
+    for m in mate_candidates(asm, limit=100000):
+        ids = [r["component"] for r in m["refs"]]
+        if cid not in ids:
+            continue
+        other = ids[1 - ids.index(cid)]
+        if allowed is not None and other not in allowed and names.get(other) not in allowed:
+            continue
+        mine = m["refs"][ids.index(cid)]
+        cands.append((m, mine, other))
+    planes = sorted([c for c in cands if c[0]["type"] == "coincident"], key=lambda c: -max(c[0].get("areas") or [0]))
+    axes = sorted([c for c in cands if c[0]["type"] == "concentric"], key=lambda c: -max(r or 0 for r in c[0].get("radii") or [0]))
+    order = planes[:1] + axes + planes[1:]
+    rows: list[np.ndarray] = []
+    chosen, notes = [], []
+    spin_axis = None
+    for m, mine, other in order:
+        if _rank(rows) == 6:
+            break
+        if spin_axis is not None and not lock_rotation and _is_spin(rows, spin_axis):
+            notes.append("left free to turn about its axis (as a pin, shaft or screw does); lock_rotation=true stops it")
+            break
+        new = _ref_rows(mine)
+        if _rank(rows + [new]) == _rank(rows):
+            continue  # stops nothing new: a redundant mate
+        rows.append(new)
+        mate = {"type": m["type"], "refs": m["refs"]}
+        if m["type"] == "coincident":
+            mate["align"] = "anti"
+        if m["type"] == "concentric" and spin_axis is None:
+            spin_axis = mine
+        chosen.append({"mate": mate, "with": names.get(other, other),
+                       "why": ("seats on" if m["type"] == "coincident" and len(chosen) == 0 else
+                               "is located by the bore or shaft of" if m["type"] == "concentric" else "lies against")
+                       + f" {names.get(other, other)}"})
+    left = 6 - _rank(rows)
+    spin_note = "left free to turn about its axis (as a pin, shaft or screw does)"
+    if left == 1 and spin_axis is not None and _is_spin(rows, spin_axis) and not any(n.startswith(spin_note) for n in notes):
+        notes.append(spin_note + ("" if lock_rotation else "; lock_rotation=true stops it where a face allows"))
+    if not cands:
+        notes.append("it touches no other component: insert it at its assembled position (sw_insert_component "
+                     "position and rotation) or give the mates yourself")
+    return {"component": names.get(cid, cid), "mates": chosen, "dof_left": left, "free": _free_motions(rows) if left else [],
+            "notes": notes}
+
+
+def explode_plan(asm: dict, gap: float | None = None) -> list[dict]:
+    """Explode steps for an assembly, as a SOLIDWORKS user sets them out: the first component stays; each other
+    component moves out along the axis of the bore or shaft that locates it (else away from the face it seats on,
+    else away from the assembly's centre), far enough to clear the part it mates to plus a gap, and further by
+    however far that part moved the same way, so stacks (bolt, washer, nut) stay in order. Steps come in reverse
+    assembly order (the last part on comes off first). Each: {components: [name], direction: [x,y,z] (assembly
+    coordinates, unit), distance: mm}."""
+    built = {pid: build_part(p) for pid, p in asm.get("parts", {}).items()}
+    comps = [c for c in asm.get("components", []) if not c.get("suppressed") and not c.get("hidden")
+             and built.get(c.get("part"), {}).get("solid") is not None]
+    if len(comps) < 2:
+        return []
+    sol = solve(asm, _size(asm, built))
+    box = {}
+    for c in comps:
+        P = sol["poses"][c["id"]]
+        bb = geometry.bbox(built[c["part"]]["solid"])
+        W = np.array([[x, y, z] for x in (bb.min.X, bb.max.X) for y in (bb.min.Y, bb.max.Y) for z in (bb.min.Z, bb.max.Z)]) @ P.R.T + P.t
+        box[c["id"]] = (W.min(0), W.max(0), P)
+    lo = np.min([b[0] for b in box.values()], 0)
+    hi = np.max([b[1] for b in box.values()], 0)
+    centre = (lo + hi) / 2
+    size = float(np.linalg.norm(hi - lo)) or 1.0
+    names = {c["id"]: c.get("name", c["id"]) for c in comps}
+    order = [c["id"] for c in comps]
+    cands = mate_candidates(asm, limit=100000)
+
+    def proj(cid, d):
+        a, b, _ = box[cid]
+        corners = np.array([[x, y, z] for x in (a[0], b[0]) for y in (a[1], b[1]) for z in (a[2], b[2])])
+        v = corners @ d
+        return float(v.min()), float(v.max())
+
+    def centre_of(cid):
+        a, b, _ = box[cid]
+        return (a + b) / 2
+
+    def snap(d):
+        d = np.asarray(d, float)
+        d = d / np.linalg.norm(d)
+        k = int(np.argmax(np.abs(d)))
+        if abs(d[k]) > 0.999:
+            e = np.zeros(3)
+            e[k] = np.sign(d[k])
+            return e
+        return d
+
+    plan: dict[str, dict] = {}
+    for i, cid in enumerate(order[1:], 1):
+        earlier = set(order[:i])
+        mine = [m for m in cands if cid in [r["component"] for r in m["refs"]]
+                and any(r["component"] in earlier for r in m["refs"])]
+        mine.sort(key=lambda m: (m["type"] != "concentric", -max(m.get("radii") or m.get("areas") or [0])))
+        parent, d = None, None
+        if mine:
+            m = mine[0]
+            ids = [r["component"] for r in m["refs"]]
+            ref = m["refs"][ids.index(cid)]
+            parent = ids[1 - ids.index(cid)]
+            R = box[cid][2].R
+            if m["type"] == "concentric":
+                # off the shaft away from the base part (the end it was slid on from)
+                d = R @ np.array(ref["axis"]["dir"], float)
+                s = float((centre_of(cid) - centre_of(order[0])) @ d)
+                if abs(s) < 1e-6:
+                    s = float((centre_of(cid) - centre_of(parent)) @ d)
+                if abs(s) < 1e-6:
+                    s = float((centre_of(cid) - centre) @ d) or 1.0
+                d = d * np.sign(s)
+            else:
+                d = -(R @ np.array(ref["plane"]["normal"], float))
+        if d is None:
+            v = centre_of(cid) - centre
+            d = v if np.linalg.norm(v) > 1e-6 else np.array([0, 0, 1.0])
+            k = int(np.argmax(np.abs(d)))
+            d = np.eye(3)[k] * (np.sign(d[k]) or 1)
+            parent = order[0]
+        d = snap(d)
+        g = gap if gap is not None else max(10.0, 0.15 * size)
+        a_lo, _ = proj(cid, d)
+        _, p_hi = proj(parent, d)
+        dist = max(0.0, p_hi - a_lo) + g
+        if parent in plan and float(np.dot(plan[parent]["direction"], d)) > 0.999:
+            dist += plan[parent]["distance"]
+        plan[cid] = {"components": [names[cid]], "direction": [_clean(x, 6) for x in d], "distance": round(dist, 3),
+                     "after": names.get(parent, parent)}
+    return [plan[c] for c in reversed(order[1:]) if c in plan]

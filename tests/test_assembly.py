@@ -277,3 +277,69 @@ def test_mated_parts_follow_a_drag():
     assert all(m["state"] == "ok" for m in res["mates"])
 
 
+
+
+# ----------------------------------------------------------------------------- mate schemes and exploded views
+
+def washer():
+    return {"name": "Washer", "features": [circle_sketch("s1", "Top Plane", 10),
+                                           {"id": "e1", "type": "extrude", "name": "Boss-Extrude1", "sketch": "s1", "depth": 3},
+                                           circle_sketch("s2", "Top Plane", 5),
+                                           {"id": "e2", "type": "extrude", "name": "Cut-Extrude1", "sketch": "s2", "op": "cut",
+                                            "end": "through_all", "dir2": {"end": "through_all"}}]}
+
+
+def stack_doc():
+    """A plate, a pin standing in its hole on the plate's top, a washer around the pin on the plate, all in place
+    and unmated (as after inserting them where they belong, or importing a STEP)."""
+    return {"type": "assembly", "name": "Stack", "parts": {"plate": plate(), "pin": pin(), "washer": washer()},
+            "components": [
+                {"id": "Plate-1", "part": "plate", "name": "Plate-1", "fixed": True, "position": [0, 0, 0], "rotation": [0, 0, 0]},
+                {"id": "Pin-1", "part": "pin", "name": "Pin-1", "position": [0, 10, 0], "rotation": [0, 0, 0]},
+                {"id": "Washer-1", "part": "washer", "name": "Washer-1", "position": [0, 10, 0], "rotation": [0, 0, 0]},
+            ], "mates": []}
+
+
+def test_a_pin_gets_a_seat_and_a_bore_and_keeps_its_spin():
+    s = A.mate_scheme(stack_doc(), "Pin-1", to=["Plate-1"])
+    assert [m["mate"]["type"] for m in s["mates"]] == ["coincident", "concentric"]
+    assert s["mates"][0]["mate"]["align"] == "anti" and "seats on Plate-1" in s["mates"][0]["why"]
+    assert s["dof_left"] == 1 and s["free"][0].startswith("turns about")
+    assert any("free to turn" in n for n in s["notes"])
+    # the mates hold in the solver and leave exactly the spin
+    d = stack_doc()
+    d["components"] = d["components"][:2]
+    d["mates"] = [dict(m["mate"], id=f"m{i}") for i, m in enumerate(s["mates"])]
+    res = A.regen_assembly(d)
+    assert all(m["state"] == "ok" for m in res["mates"]), res["mates"]
+    assert comp_of(res, "Pin-1")["dof"] == 1
+
+
+def test_no_redundant_mates_and_nothing_to_touch():
+    s = A.mate_scheme(stack_doc(), "Washer-1")
+    kinds = [m["mate"]["type"] for m in s["mates"]]
+    assert kinds.count("coincident") == 1 and kinds.count("concentric") == 1, kinds  # one bore, though two line up
+    d = stack_doc()
+    d["components"][2]["position"] = [200, 10, 0]
+    far = A.mate_scheme(d, "Washer-1")
+    assert far["mates"] == [] and far["dof_left"] == 6 and "touches no other component" in far["notes"][0]
+    with pytest.raises(A.AssemblyError):
+        A.mate_scheme(d, "Nut-1")
+
+
+def test_lock_rotation_fully_defines_when_something_stops_the_spin():
+    d = stack_doc()
+    d["components"] = d["components"][:2]
+    s = A.mate_scheme(d, "Pin-1", lock_rotation=True)
+    assert s["dof_left"] == 1  # a round pin has no face that stops its spin: said, not faked
+    assert s["free"] and s["free"][0].startswith("turns about")
+
+
+def test_explode_moves_each_part_off_along_its_axis_in_order():
+    plan = A.explode_plan(stack_doc())
+    assert [p["components"] for p in plan] == [["Washer-1"], ["Pin-1"]]  # last on, first off
+    pin_, wash = plan[1], plan[0]
+    assert pin_["direction"] == [0, 1, 0] and wash["direction"] == [0, 1, 0]
+    assert pin_["distance"] > 0 and pin_["after"] == "Plate-1"
+    # the washer clears the pin it slides along and goes beyond where the pin went
+    assert wash["after"] == "Pin-1" and wash["distance"] > pin_["distance"] + 40

@@ -28,6 +28,8 @@ GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
         ("sw_insert_component", "Insert a component", "Inserts a part or sub-assembly at a position."),
         ("sw_add_mate", "Add a mate", "Adds a mate between two components."),
         ("sw_find_mate_candidates", "Suggest mates", "Finds likely mates, such as shafts in holes and faces lying on each other."),
+        ("sw_mate_component", "Mate a component", "Chooses and adds the right mates for a part from the faces it touches, without redundant mates."),
+        ("sw_explode", "Exploded views", "Makes an exploded view in every configuration, each part moved off along its axis in order."),
         ("sw_check_interference", "Interference check", "Lists every pair of components that overlap, with the overlap volume."),
     ]),
     ("Checking and measuring", [
@@ -40,6 +42,9 @@ GROUPS: list[tuple[str, list[tuple[str, str, str]]]] = [
         ("sw_create_drawing", "Create a drawing", "Makes a native drawing with standard views, a preferred scale, model dimensions and title block fields."),
         ("sw_get_drawing", "Read a drawing", "Reads the sheet, every view and the title block."),
         ("sw_edit_drawing", "Edit a drawing", "Adds section, detail and projected views, notes and a bill of materials, and moves or rescales views."),
+    ]),
+    ("Simulation", [
+        ("sw_plastics", "SOLIDWORKS Plastics", "Checks that SOLIDWORKS Plastics is installed and loaded, and reads the API it offers."),
     ]),
     ("Files", [
         ("sw_import", "Import a file", "Opens a STEP, IGES or Parasolid file and saves it as SOLIDWORKS files."),

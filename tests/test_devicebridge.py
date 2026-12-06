@@ -147,6 +147,11 @@ class Canned:
             return {"features": [{"id": f.get("id"), "name": f.get("name") or "Feature", "state": "ok"} for f in a["features"]]}
         if op == "delete" and not a.get("dry_run"):
             raise Refused("The user declined to delete Boss-Extrude1 in SOLIDWORKS.", code="APPROVAL_DENIED")
+        if op == "explode":
+            return {"title": "Asm", "configurations": [{"configuration": "Default", "view": "ExplView1", "state": "ok",
+                                                        "steps": [dict(st, state="ok") for st in a["steps"]]}]}
+        if op == "plastics":
+            return {"registered": True, "addins": [{"title": "SOLIDWORKS Plastics", "loaded": True}], "action": a["action"]}
         if op in ("add_mate", "batch", "insert_component", "read", "set_parameter", "set_equation", "delete", "undo",
                   "create_document", "open_document", "save"):
             return {"echo": a, "op": op}
@@ -233,6 +238,38 @@ def test_every_sw_tool_runs_through_a_registered_computer(base, companions):
     assert res.get("isError") and "declined" in out["error"] and out["error_code"] == "APPROVAL_DENIED"
     cmd = pc.got[-1]
     assert cmd["op"] == "delete" and cmd["risk"] == "high" and cmd["effect"] == "delete"
+
+
+def test_new_assembly_and_plastics_tools_run_through_a_registered_computer(base, companions):
+    old = FakeCompanion(base, Canned())
+    companions.append(old)
+    res, out = _mcp(base, "sw_explode", {"doc": "Asm"})
+    assert res.get("isError") and out["error_code"] == "UPDATE_NEEDED" and "0.14.0" in out["error"]
+    res, out = _mcp(base, "sw_plastics", {})
+    assert res.get("isError") and out["error_code"] == "UPDATE_NEEDED"
+    res, out = _mcp(base, "sw_add_features", {"doc": "C:\\OS\\Box.SLDPRT", "features": [RECT, EXT]})
+    assert not res.get("isError") and "0.14.0" in out["update_suggested"]
+    old.close()
+    companions.remove(old)
+    sw = Canned()
+    pc = FakeCompanion(base, sw, name="NEWPC", addin_version="0.14.0")
+    companions.append(pc)
+    res, out = _mcp(base, "sw_explode", {"doc": "Asm", "device": "NEWPC"})
+    assert not res.get("isError"), out
+    assert out["plan"] and out["plan"][0]["components"] == ["B-1"] and out["plan"][0]["distance"] > 0
+    sent = [c for c in pc.got if c["op"] == "explode"][-1]
+    assert sent["params"]["steps"] == out["plan"] and sent["risk"] == "low"
+    res, out = _mcp(base, "sw_explode", {"doc": "Asm", "device": "NEWPC", "steps": [{"components": ["B-1"], "direction": [0, 0, 1]}]})
+    assert res.get("isError") and "distance" in out["error"]
+    res, out = _mcp(base, "sw_plastics", {"device": "NEWPC"})
+    assert not res.get("isError") and out["registered"] and out["action"] == "probe"
+    assert [c for c in pc.got if c["op"] == "plastics"][-1]["risk"] == "low"
+    res, out = _mcp(base, "sw_mate_component", {"doc": "Asm", "component": "B-1", "apply": False, "device": "NEWPC"})
+    assert not res.get("isError") and out["component"] == "B-1" and out["applied"] is False and "dof_left" in out
+    res, out = _mcp(base, "sw_add_features", {"doc": "C:\\OS\\Box.SLDPRT", "features": [RECT, EXT], "device": "NEWPC"})
+    assert not res.get("isError") and "update_suggested" not in out
+    sent = [c for c in pc.got if c["op"] == "add_features"][-1]["params"]
+    assert sent["position"] == "auto" and sent["features"][0]["define"] is True
 
 
 def test_selftest_stages_run_through_a_registered_computer(base, companions):
