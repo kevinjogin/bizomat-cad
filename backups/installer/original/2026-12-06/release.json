@@ -1,0 +1,11 @@
+﻿{
+    "published_at":  "2026-12-06T14:16:00.699Z",
+    "version":  "0.14.0",
+    "msi_url":  "https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-0.14.0-x64-UNSIGNED.msi",
+    "sha256":  "sha256:21d62d466c32b8be75a6b9aaae77f89f1027ee5040a58d878ea8889c7ba13cdd",
+    "notes":  "BIZOMAT CAD Automation for SOLIDWORKS 0.14.0",
+    "signer_thumbprints":  [
+
+                           ],
+    "size":  1310720
+}
