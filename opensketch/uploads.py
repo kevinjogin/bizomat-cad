@@ -136,7 +136,7 @@ def room() -> int:
 
 def create(user: dict | None, filename: str, cap: int, size_bytes: int | None = None, company: str | None = None) -> dict:
     """A new one-time upload link for this person (cap: the most bytes the link takes, kept with it; company: the
-    BIZOMAT ERP company the AI connection works in, tenancy.py)."""
+    KEVOS® ERP company the AI connection works in, tenancy.py)."""
     if not _NAME.fullmatch(filename or "") or filename in (".", ".."):
         raise UploadError("Use a filename without directory components, e.g. model.step.")
     if size_bytes is not None and size_bytes > cap:

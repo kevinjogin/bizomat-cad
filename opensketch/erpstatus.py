@@ -1,4 +1,4 @@
-"""CAD Automation's status in BIZOMAT ERP: each account's computers, recent jobs and connected AI assistants, reported
+"""CAD Automation's status in KEVOS® ERP: each account's computers, recent jobs and connected AI assistants, reported
 to the ERP so its "Products and Engineering" page can show them by company (owner's request, 15 Nov 2026).
 
 The ERP side is kevinjogin/bizomat-site, apps/work/src/worker/company/id-provider.ts (POST /company/api/id/cad-status)
@@ -8,15 +8,15 @@ and system/system.ts (cadFor: who sees which report):
     Authorization: Basic <client id "cad" : BIZOMAT_ID_CLIENT_SECRET>
     {"accounts": [{"email", "emailVerified", "sub", "computers": [...], "jobs": [...], "assistants": [...]}]}
 
-Each account's report replaces its earlier one there. The ERP shows a report to the person whose BIZOMAT account id is
+Each account's report replaces its earlier one there. The ERP shows a report to the person whose KEVOS® account id is
 `sub`, or whose email both sides have confirmed, and to the owner and administrators of a registered company that
 person belongs to. So only accounts whose email this server has proven are reported (accounts.confirmed_accounts:
-the owner's own setup, a confirmed Google or BIZOMAT sign-in, or a link to one); an account whose email was only typed
+the owner's own setup, a confirmed Google or KEVOS® sign-in, or a link to one); an account whose email was only typed
 is left out, because matching on it could show one person's computers to someone else. An account reported before
 and no longer reported (removed, or its email changed) is withdrawn once: sent with emailVerified false, no `sub`
 and empty lists, so the ERP's earlier report no longer matches anyone.
 
-On only with the BIZOMAT client secret (bizomat_id.client(), the same switch as Sign in with BIZOMAT), and only on a
+On only with the KEVOS® client secret (bizomat_id.client(), the same switch as Sign in with KEVOS®), and only on a
 server with accounts. A background thread (never the event loop) reports every INTERVAL seconds, and soon after a
 change: a computer connects or drops off, SOLIDWORKS starts or stops on it, a command finishes (changed(), called by
 devicebridge and swbridge, only sets a flag). Changes are gathered for DEBOUNCE seconds, and rounds are at least
@@ -24,7 +24,7 @@ MIN_GAP apart, so the ERP's limit of 60 reports a minute per address is never ne
 TIMEOUT seconds; failures back off up to BACKOFF_MAX. Nothing here can stop the server: every error is caught,
 counted and shown to the owner (status(), on the Admin page).
 
-What goes: the email, the BIZOMAT account id when linked, and per account at most 20 computers (name, online, the
+What goes: the email, the KEVOS® account id when linked, and per account at most 20 computers (name, online, the
 SOLIDWORKS version and state, the add-in version, last seen), the last JOBS commands (id, the tool's plain name,
 status, time) and 20 AI assistants (the app's name, when connected and last used). Never a token, key, secret, file
 name, file path or document content; every text is cut to the ERP's limits, and a text that looks like a credential
@@ -79,7 +79,7 @@ def _log(msg: str) -> None:
 # ----------------------------------------------------------------------------- settings
 
 def client() -> tuple[str, str] | None:
-    """(client id, secret) of the BIZOMAT client, or None: reporting is off (as Sign in with BIZOMAT)."""
+    """(client id, secret) of the KEVOS® client, or None: reporting is off (as Sign in with KEVOS®)."""
     from . import bizomat_id
     return bizomat_id.client()
 
@@ -250,7 +250,7 @@ def account_report(acc: dict) -> dict:
 
 
 def withdrawal(email: str) -> dict:
-    """What withdraws an earlier report: no proven email, no BIZOMAT id, nothing listed."""
+    """What withdraws an earlier report: no proven email, no KEVOS® id, nothing listed."""
     return {"email": email, "emailVerified": False, "sub": None, "computers": [], "jobs": [], "assistants": []}
 
 
@@ -308,27 +308,27 @@ def post(http: httpx.Client, url: str, auth: str, accounts: list[dict], secret: 
         r = http.post(url, content=body, headers={"Authorization": auth, "Content-Type": "application/json",
                                                   "Accept": "application/json", "User-Agent": "BIZOMAT-CAD-Automation"})
     except httpx.TimeoutException:
-        raise Refused(f"BIZOMAT ERP did not answer within {int(TIMEOUT)} s.") from None
+        raise Refused(f"KEVOS® ERP did not answer within {int(TIMEOUT)} s.") from None
     except httpx.HTTPError as e:
-        raise Refused(f"Could not reach BIZOMAT ERP ({type(e).__name__}).") from None
+        raise Refused(f"Could not reach KEVOS® ERP ({type(e).__name__}).") from None
     if r.status_code == 200:
         return
     if r.status_code == 401:
-        raise Refused("BIZOMAT ERP did not accept the client secret (401). The secret on this server and the SHA-256 "
-                      "in BIZOMAT's client list must come from the same secret.")
+        raise Refused("KEVOS® ERP did not accept the client secret (401). The secret on this server and the SHA-256 "
+                      "in KEVOS®'s client list must come from the same secret.")
     if r.status_code == 403:
-        raise Refused("BIZOMAT ERP takes CAD status only from the client cad (403).")
+        raise Refused("KEVOS® ERP takes CAD status only from the client cad (403).")
     if r.status_code == 404:
-        raise Refused("BIZOMAT ERP has no CAD status address here (404).")
+        raise Refused("KEVOS® ERP has no CAD status address here (404).")
     if r.status_code == 400:
-        raise Refused("BIZOMAT ERP refused the report (400" + _issue(r) + ").")
+        raise Refused("KEVOS® ERP refused the report (400" + _issue(r) + ").")
     if r.status_code == 429:
         try:
             wait = float(r.headers.get("retry-after") or 60)
         except ValueError:
             wait = 60.0
-        raise Refused("BIZOMAT ERP asked to send less often (429).", retry_after=min(max(wait, 1.0), BACKOFF_MAX))
-    raise Refused(f"BIZOMAT ERP answered {r.status_code}.")
+        raise Refused("KEVOS® ERP asked to send less often (429).", retry_after=min(max(wait, 1.0), BACKOFF_MAX))
+    raise Refused(f"KEVOS® ERP answered {r.status_code}.")
 
 
 def _state_file():
@@ -522,7 +522,7 @@ _lock = threading.Lock()
 
 
 def start() -> Reporter | None:
-    """Called by the server at start (server.lifespan): a reporter when the BIZOMAT client secret is set."""
+    """Called by the server at start (server.lifespan): a reporter when the KEVOS® client secret is set."""
     global _reporter
     with _lock:
         if _reporter is not None and _reporter.alive():

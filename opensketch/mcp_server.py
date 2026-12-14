@@ -23,11 +23,11 @@ from pydantic import Field
 
 from . import auth, tenancy, uploads
 
-NAME = "BIZOMAT CAD Automation"  # the name AI apps show for this connector (it was "CADOS" until November 2026)
+NAME = "KEVOS® CAD Automation"  # the name AI apps show for this connector (it was "CADOS" until November 2026)
 PATHS = ("/mcp", "/solidworks/mcp")  # the first is the address people are given; the second is kept for early connectors
 
-INSTRUCTIONS = """BIZOMAT CAD Automation: you build native SOLIDWORKS parts and assemblies in the user's own files, in
-the SOLIDWORKS running on their computer (through the BIZOMAT CAD Automation add-in). Everything you make is a real
+INSTRUCTIONS = """KEVOS® CAD Automation: you build native SOLIDWORKS parts and assemblies in the user's own files, in
+the SOLIDWORKS running on their computer (through the KEVOS® CAD Automation add-in). Everything you make is a real
 SOLIDWORKS feature:
 sketches with relations and dimensions, extrudes, revolves, holes, fillets, patterns, mates.
 
@@ -99,7 +99,7 @@ def request_upload(filename: Annotated[str, Field(description="The file's name, 
     file waits 30 minutes for sw_import. Max 32 MiB."""
     try:
         cap = MAX_IMPORT_BYTES
-        if tenancy.company():  # inside BIZOMAT ERP: the company's fair-use limit, never above the import limit
+        if tenancy.company():  # inside KEVOS® ERP: the company's fair-use limit, never above the import limit
             cap = min(cap, int(tenancy.limits()["uploadMb"]) * 2**20)
         out = uploads.create(_who(), filename, cap, size_bytes, company=tenancy.company())
     except uploads.UploadError as exc:
@@ -121,7 +121,7 @@ def tool_names() -> list[str]:
 # ----------------------------------------------------------------------------- HTTP
 
 async def _company_refused(user: dict | None, grant: dict | None, send, headers: list) -> object | None:
-    """Inside BIZOMAT ERP (erplink.py) a request works in one company: the AI connection's, else the person's only
+    """Inside KEVOS® ERP (erplink.py) a request works in one company: the AI connection's, else the person's only
     company there. Returns the tenancy token to reset afterwards, None outside the ERP, or False after answering 403
     (the person reconnects the AI assistant and chooses the company)."""
     if user is None:
@@ -197,7 +197,7 @@ class _BearerGate:
             grant = mcpauth.grant_info(tok) if ok else None
             if not ok:
                 body = json.dumps({"error": "invalid_token" if tok else "unauthorized",
-                                   "error_description": "Sign in to BIZOMAT CAD Automation to use it from this app."}).encode()
+                                   "error_description": "Sign in to KEVOS® CAD Automation to use it from this app."}).encode()
                 await send({"type": "http.response.start", "status": 401, "headers": cors + [
                     (b"content-type", b"application/json"),
                     (b"www-authenticate", mcpauth.challenge(headers, "invalid_token" if tok else "", path).encode())]})

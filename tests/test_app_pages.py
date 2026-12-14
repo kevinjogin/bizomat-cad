@@ -1,4 +1,4 @@
-"""The signed-in BIZOMAT CAD Automation app (app_pages.py): six sections behind sign-in, the BIZOMAT brand on each (the
+"""The signed-in KEVOS® CAD Automation app (app_pages.py): six sections behind sign-in, the KEVOS® brand on each (the
 wordmark, the platform menu, the legal links), no old product name, a Tools list that matches exactly what the AI
 assistant can call, and a History backed by the real command record."""
 import asyncio
@@ -43,16 +43,16 @@ def test_every_section_needs_sign_in_and_carries_the_brand():
         assert page.status_code == 200 and heading in page.text, path
         t = page.text
         assert "/ui/app.js" in t and "https://bizomat.ai/" in t and 'href="https://bizomat.ai/systems/"' in t and ">Systems<" in t, path
-        assert "BIZOMAT CAD Automation" in t and 'class="product"' in t, path
+        assert "KEVOS® CAD Automation" in t and 'class="product"' in t, path
         # the way back to the platform is its Systems page, never Project Management's own address (owner, 14 Nov 2026)
         assert "Project Management" not in t and "https://bizomat.ai/tasks" not in t, path
         for legal in ('href="/privacy"', "https://bizomat.ai/privacy/", "https://bizomat.ai/terms/", "https://bizomat.ai/disclaimer/"):
             assert legal in t, (path, legal)
-        assert "\u00a9 " in t and " BIZOMAT. All rights reserved." in t, path  # the BIZOMAT copyright line
-        assert "<title>" in t and " | BIZOMAT CAD Automation</title>" in t, path
+        assert "\u00a9 " in t and " KEVOS®. All rights reserved." in t, path  # the KEVOS® copyright line
+        assert "<title>" in t and " | KEVOS® CAD Automation</title>" in t, path
         # no old name (the repository's address and the stylesheet's file name are not names people read)
         visible = t.replace("jogkev-creator/CADOS", "").replace("cados.css", "")
-        assert "OpenSketch" not in t and "oss_" not in t and "CADOS" not in visible and "KEVOS" not in visible, path
+        assert "OpenSketch" not in t and "oss_" not in t and "CADOS" not in visible and "BIZOMAT" not in visible, path
         for href, label, _ in [(h, lbl, k) for h, lbl, k in __import__("opensketch.brand", fromlist=["APP_NAV"]).APP_NAV]:
             assert f'href="{href}"' in t and label in t, (path, label)
     # no section without a real feature behind it (there are no stored automations to show)
@@ -60,7 +60,7 @@ def test_every_section_needs_sign_in_and_carries_the_brand():
     assert 'href="/automation' not in owner.get("/dashboard").text
     # the signed-in home page is the app's Home
     assert "Engineering, made intelligent." in owner.get("/").text
-    # the app script, the design tokens and the BIZOMAT marks are public files with no data; the retired KEVOS mark is gone
+    # the app script, the design tokens and the KEVOS® marks are public files with no data; the retired KEVOS mark is gone
     for f in ("/ui/app.js", "/ui/bizomat-tokens.css", "/ui/bizomat-logo-light.svg", "/favicon.svg", "/favicon.ico"):
         assert anon.get(f).status_code == 200, f
     assert anon.get("/ui/kevos-wordmark.svg").status_code == 404
@@ -69,7 +69,7 @@ def test_every_section_needs_sign_in_and_carries_the_brand():
 def test_a_missing_page_is_branded_for_browsers_and_json_for_programs():
     owner = _owner()
     r = owner.get("/no-such-page", headers={"Accept": "text/html"})
-    assert r.status_code == 404 and "This page does not exist." in r.text and "BIZOMAT CAD Automation" in r.text
+    assert r.status_code == 404 and "This page does not exist." in r.text and "KEVOS® CAD Automation" in r.text
     j = owner.get("/api/no-such-thing", headers={"Accept": "text/html"})
     assert j.status_code == 404 and j.headers["content-type"].startswith("application/json")
 
@@ -163,10 +163,10 @@ def test_sign_in_pages_say_bizomat_and_returning_people_go_straight_back(monkeyp
                                "server_password": "server-secret", "next": "/"})
     login = anon.get("/login").text
     assert "Welcome back" in login and "Set up CAD Automation" not in login  # every later visit gets Sign in
-    assert "<h1>Sign in to BIZOMAT</h1>" in login and ">CAD Automation</span>" in login  # the product they sign in to
-    assert "<title>Sign in | BIZOMAT CAD Automation</title>" in login
+    assert "<h1>Sign in to KEVOS®</h1>" in login and ">CAD Automation</span>" in login  # the product they sign in to
+    assert "<title>Sign in | KEVOS® CAD Automation</title>" in login
     for page in (setup, login):
-        assert "OpenSketch" not in page and "OPENSKETCH" not in page and "CADOS" not in page and "KEVOS" not in page
+        assert "OpenSketch" not in page and "OPENSKETCH" not in page and "CADOS" not in page and "BIZOMAT" not in page
     r = owner.get("/login?next=/history", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/history"
     owner.get("/logout")
@@ -284,7 +284,7 @@ def test_a_suspended_persons_computer_is_refused_until_they_are_resumed(base, co
 
 
 def test_the_platform_links_follow_the_settings(monkeypatch):
-    """The BIZOMAT website is a setting (its domain goes live separately), and the Systems link follows it; anything
+    """The KEVOS® website is a setting (its domain goes live separately), and the Systems link follows it; anything
     that is not an http(s) address falls back to the default."""
     monkeypatch.setenv("BIZOMAT_SITE_URL", "https://staging.bizomat.example/")
     owner = _owner()

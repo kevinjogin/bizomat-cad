@@ -102,7 +102,7 @@ namespace OpenSketch.Sw
             set => SetKevosInt("ConfirmDestructive", value ? 1 : 0);
         }
 
-        /// <summary>Take commands from the BIZOMAT Companion on this computer (the default; the direct link above is the fallback).</summary>
+        /// <summary>Take commands from the KEVOS® Companion on this computer (the default; the direct link above is the fallback).</summary>
         public static bool UseCompanion
         {
             get => KevosInt("UseCompanion", 1) != 0;

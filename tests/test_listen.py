@@ -1,4 +1,4 @@
-"""--host :: listens on every address. On Fly the BIZOMAT router reaches CAD Automation over the private network,
+"""--host :: listens on every address. On Fly the KEVOS® router reaches CAD Automation over the private network,
 which is IPv6 (cados.internal:8080), while Fly's proxy and the supervisor's health check use IPv4; with --host
 0.0.0.0 the router could not connect. Where the system has no IPv6 at all, IPv4 alone."""
 

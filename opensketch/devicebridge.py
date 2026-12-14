@@ -268,7 +268,7 @@ def _db() -> sqlite3.Connection:
             if key not in _db_ready:
                 con.execute("PRAGMA journal_mode=WAL")
                 con.executescript(SCHEMA)
-                # CAD Automation inside BIZOMAT ERP (erplink.py): the company a computer, pairing or command belongs to.
+                # CAD Automation inside KEVOS® ERP (erplink.py): the company a computer, pairing or command belongs to.
                 # NULL: from before, or used outside the ERP (by person, as always).
                 for table in ("devices", "pairings", "commands"):
                     if "company" not in {c[1] for c in con.execute(f"PRAGMA table_info({table})")}:
@@ -395,7 +395,7 @@ def _note(p: Pending, status: str, hop: str = "gateway", note: str | None = None
 
 
 def _changed() -> None:
-    """Tell the BIZOMAT ERP status reporter (erpstatus.py) that what it shows changed. It only sets a flag."""
+    """Tell the KEVOS® ERP status reporter (erpstatus.py) that what it shows changed. It only sets a flag."""
     try:
         from . import erpstatus
         erpstatus.changed()
@@ -622,7 +622,7 @@ def pairing_by_code(code: str) -> dict | None:
 
 def approve_pairing(user: dict | None, code: str, name: str | None = None, company: str | None = None) -> dict:
     """The signed-in person approves the code their computer shows: the device is made and bound to them (and, from
-    BIZOMAT ERP, to the company they paired it in: erplink.py)."""
+    KEVOS® ERP, to the company they paired it in: erplink.py)."""
     r = pairing_by_code(code)
     if not r or r["status"] != "pending":
         raise ValueError("That code is not valid or has expired. Start pairing again in the Companion.")
@@ -830,7 +830,7 @@ async def call(user: dict | None, device: dict, op: str, args: dict, timeout: fl
     now = time.time()
     effect, _ = OPS[op]
     risk = risk_of(op, params)
-    # Inside a company (BIZOMAT ERP): its fair-use limits, set by a platform admin (tenancy.py, erplink.py).
+    # Inside a company (KEVOS® ERP): its fair-use limits, set by a platform admin (tenancy.py, erplink.py).
     from . import tenancy
     company = tenancy.company()
     if company:
@@ -1323,9 +1323,9 @@ async def pair_password(request: Request):
         pair = authenticate(request, raw, pairing=True)
         if auth.mode() != "accounts":
             raise BridgeAuthError(403, "FORBIDDEN", "This CAD Automation server has no accounts yet. Its owner creates the first one on the website.")
-        if auth._password_retired():  # one sign-in, BIZOMAT's: the computer is paired with the code instead
+        if auth._password_retired():  # one sign-in, KEVOS®'s: the computer is paired with the code instead
             raise BridgeAuthError(403, "PASSWORD_RETIRED", "Password sign-in is retired. Pair this computer with its code: "
-                                  "in BIZOMAT ERP open CAD Automation, Computers, Pair a computer, and type the code shown here.")
+                                  "in KEVOS® ERP open CAD Automation, Computers, Pair a computer, and type the code shown here.")
         email = str(body.get("email") or "").strip().lower()[:200]
         password = str(body.get("password") or "")[:500]
         keys = ("ip:" + _client_ip(request), "email:" + email)
@@ -1537,7 +1537,7 @@ def pair_page(request: Request, code: str = ""):
     from . import erplink
     u = _user(request)
     if u and not u.get("legacy") and erplink.redirect_on() and erplink.in_erp(u["id"]):
-        # inside BIZOMAT ERP a computer is added to a company: the same code, on the ERP's pairing page
+        # inside KEVOS® ERP a computer is added to a company: the same code, on the ERP's pairing page
         from urllib.parse import quote
         return RedirectResponse(erplink.erp_url("/erp/cad/pair") + ("?code=" + quote(code[:20], safe="") if code else ""),
                                 status_code=302, headers={"Cache-Control": "no-store"})

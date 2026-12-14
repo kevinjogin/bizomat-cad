@@ -2,7 +2,7 @@
 
 Three modes:
 - accounts: at least one account exists (accounts.py). Every page, API call and MCP request needs a signed-in person
-  (email + password, Google or BIZOMAT, server-side sessions; AI apps sign in with OAuth, mcpauth.py). The owner adds or
+  (email + password, Google or KEVOS®, server-side sessions; AI apps sign in with OAuth, mcpauth.py). The owner adds or
   invites people, or turns on open sign-up.
 - setup: no account yet on a server others can reach (a public address is set, or the request did not come from
   this machine). Only the setup page works: the first person to create an account there becomes the owner. Nothing
@@ -248,8 +248,8 @@ def logged_in(scope) -> bool:
 
 # ---------------------------------------------------------------- pages
 
-# Sign-in pages: the BIZOMAT design system (static/ui/bizomat-tokens.css, static/ui/cados.css): a product panel on the
-# left, the form on the right, with "CAD Automation" over each form so people know which BIZOMAT product they sign in to.
+# Sign-in pages: the KEVOS® design system (static/ui/bizomat-tokens.css, static/ui/cados.css): a product panel on the
+# left, the form on the right, with "CAD Automation" over each form so people know which KEVOS® product they sign in to.
 def _auth_html(form: str) -> str:
     """The page around a sign-in form; a str.format template ({doctitle}, {title}, {pitch} and the form's own fields)."""
     from . import brand
@@ -286,7 +286,7 @@ def page_template() -> str:
 def consent_page(app_name: str, redirect_uri: str, user: dict | None, req: str, app_host: str = "",
                  companies: list[dict] | None = None) -> bytes:
     """Allow / Cancel for an AI app that wants to use this person's CAD Automation (mcpauth.py). companies: inside
-    BIZOMAT ERP (erplink.py) the companies where the person works with CAD Automation; the connection is bound to the
+    KEVOS® ERP (erplink.py) the companies where the person works with CAD Automation; the connection is bound to the
     one chosen here and works only with that company's computers."""
     from urllib.parse import urlsplit
     u = urlsplit(redirect_uri)
@@ -315,7 +315,7 @@ def consent_page(app_name: str, redirect_uri: str, user: dict | None, req: str, 
                           '<div class="note">It works with that company\'s computers only. To use it in another company, connect it again.</div>')
     links = ('<button type="submit" name="action" value="deny" class="ghost">Cancel</button>'
              '<div class="note center">You can disconnect it at any time on your CAD Automation dashboard.</div>')
-    sub = f"{name} wants to use BIZOMAT CAD Automation to work in SOLIDWORKS for you." + (f" Its details come from <b>{_esc(app_host)}</b>." if app_host else "")
+    sub = f"{name} wants to use KEVOS® CAD Automation to work in SOLIDWORKS for you." + (f" Its details come from <b>{_esc(app_host)}</b>." if app_host else "")
     return _page(f"Connect {name}", sub, "/oauth/authorize", fields,
                  "Allow", "/", "", links, top)
 
@@ -335,20 +335,20 @@ def oauth_problem_page(message: str) -> bytes:
 
 # Privacy notice: public (Google requires one before a sign-in app can be used by anyone), about this service.
 PRIVACY_BODY = """<main id="main"><div class="doc-hero"><div class="container"><span class="eyebrow">Legal</span><h1>Privacy</h1>
-<p>What BIZOMAT CAD Automation keeps about you, why, and who else sees it. Last updated 20 November 2026.</p></div></div>
+<p>What KEVOS® CAD Automation keeps about you, why, and who else sees it. Last updated 20 November 2026.</p></div></div>
 <div class="container doc-layout"><nav class="toc" aria-label="On this page"><h4>On this page</h4><ol>
-<li><a href="#summary">Summary</a></li><li><a href="#kept">What is kept</a></li><li><a href="#bizomat">Sign in with BIZOMAT</a></li><li><a href="#erp">BIZOMAT ERP</a></li><li><a href="#google">Sign in with Google</a></li>
+<li><a href="#summary">Summary</a></li><li><a href="#kept">What is kept</a></li><li><a href="#bizomat">Sign in with KEVOS®</a></li><li><a href="#erp">KEVOS® ERP</a></li><li><a href="#google">Sign in with Google</a></li>
 <li><a href="#ai">AI assistants</a></li><li><a href="#who">Who can see your work</a></li><li><a href="#delete">Deleting your data</a></li>
 <li><a href="#changes">Changes</a></li></ol></nav><article class="prose">
 <section id="summary"><h2>Summary</h2>
-<p>BIZOMAT CAD Automation (called CADOS until November 2026) connects your AI assistant (Claude, ChatGPT and others) to
+<p>KEVOS® CAD Automation (called CADOS until November 2026) connects your AI assistant (Claude, ChatGPT and others) to
 SOLIDWORKS on your own computer, through its add-in and the Companion app. This service keeps only what it needs to sign
 you in, know your computers and pass work between your assistant and SOLIDWORKS. Nothing is sold, used for advertising or
-tracked across other sites. This notice covers this service only; the BIZOMAT website has its own
+tracked across other sites. This notice covers this service only; the KEVOS® website has its own
 <a href="__PLATFORM_PRIVACY__" rel="noopener">privacy notice</a>.</p></section>
 <section id="kept"><h2>What is kept</h2><ul>
 <li><b>Your account:</b> your name, your email address, and a password (stored only as a one-way hash), the ID of the
-BIZOMAT account or the ID of the Google account you sign in with.</li>
+KEVOS® account or the ID of the Google account you sign in with.</li>
 <li><b>Your connections:</b> the AI assistants you connected (their name and sign-in tokens, stored only as one-way hashes)
 and your add-in key, so SOLIDWORKS on your computer can reach your account.</li>
 <li><b>Your computers:</b> the name you gave each paired computer, its Windows computer name and version, the public half of
@@ -356,44 +356,44 @@ its key, and when it was last seen.</li>
 <li><b>A record of commands:</b> for each command sent to one of your computers, which tool and assistant sent it, when,
 its status and its result. The command's details are kept only as a fingerprint (a hash).</li>
 <li><b>Sign-in sessions:</b> a random token in a cookie, so you stay signed in. A second, short-lived cookie protects the
-BIZOMAT or Google sign-in step and is removed after it.</li>
+KEVOS® or Google sign-in step and is removed after it.</li>
 <li><b>Work in passing:</b> while your assistant works, the commands it sends and the shapes SOLIDWORKS sends back (for
 example a STEP copy of a part, to measure and check it) pass through this service. They are held in memory or for a short
 time to do that work, then dropped. Files you upload for import are deleted once imported, or after 30 minutes. Your
 SOLIDWORKS files are saved on your computer.</li></ul>
 <p>These pages load nothing from other sites: the fonts and pictures come from this service, so opening them tells no one
 else that you visited.</p></section>
-<section id="bizomat"><h2>Sign in with BIZOMAT</h2>
-<p>If you choose Continue with BIZOMAT, you sign in on bizomat.ai with your BIZOMAT account and confirm that CAD Automation
-may use it. BIZOMAT then tells this service your BIZOMAT account ID, your name, your email address, whether that address
-is confirmed, and the BIZOMAT companies you belong to.</p>
-<p>This service uses it only to sign you in and to link the sign-in to your account. It keeps the BIZOMAT account ID with
+<section id="bizomat"><h2>Sign in with KEVOS®</h2>
+<p>If you choose Continue with KEVOS®, you sign in on bizomat.ai with your KEVOS® account and confirm that CAD Automation
+may use it. KEVOS® then tells this service your KEVOS® account ID, your name, your email address, whether that address
+is confirmed, and the KEVOS® companies you belong to.</p>
+<p>This service uses it only to sign you in and to link the sign-in to your account. It keeps the KEVOS® account ID with
 your account, and your name and email address as your account's own. It does not keep your companies. It does not sell or
-share it, use it for advertising, or use it to train AI models. BIZOMAT's own privacy notice covers what BIZOMAT keeps.</p></section>
-<section id="erp"><h2>BIZOMAT ERP</h2>
-<p>When this service is connected to BIZOMAT, it reports the status of your CAD Automation to BIZOMAT ERP every few
+share it, use it for advertising, or use it to train AI models. KEVOS®'s own privacy notice covers what KEVOS® keeps.</p></section>
+<section id="erp"><h2>KEVOS® ERP</h2>
+<p>When this service is connected to KEVOS®, it reports the status of your CAD Automation to KEVOS® ERP every few
 minutes, so you can see it there with your company's other tools. It reports only an account whose email address is
-confirmed: the owner's own, or one confirmed by a BIZOMAT or Google sign-in.</p>
-<p>The report has your email address and, if you signed in with BIZOMAT, your BIZOMAT account ID. It lists your computers
+confirmed: the owner's own, or one confirmed by a KEVOS® or Google sign-in.</p>
+<p>The report has your email address and, if you signed in with KEVOS®, your KEVOS® account ID. It lists your computers
 (the name you gave each, whether it is online, the SOLIDWORKS version and state, the add-in version and when it was last
 seen), your last few commands (an ID, the tool, its status and when) and your connected AI assistants (their name and when
 they were connected and last used). It never has a password, key or token, a file name or path, or anything from your
 models.</p>
-<p>BIZOMAT ERP shows it to you and, in a company you belong to on BIZOMAT, to that company's owner and administrators.
+<p>KEVOS® ERP shows it to you and, in a company you belong to on KEVOS®, to that company's owner and administrators.
 When your account is removed here, the report is withdrawn.</p>
-<p>Where your company uses CAD Automation inside BIZOMAT ERP, this service also tells BIZOMAT ERP once a minute which of
+<p>Where your company uses CAD Automation inside KEVOS® ERP, this service also tells KEVOS® ERP once a minute which of
 its accounts exist, how many computers, commands and AI connections each has, and each finished command (its ID, the tool,
 its status, when, how long it took and the error message, if any), so the ERP can show your company's CAD work and its
-history. Inside the ERP each computer, AI connection, command and export belongs to one company, and BIZOMAT ERP decides
+history. Inside the ERP each computer, AI connection, command and export belongs to one company, and KEVOS® ERP decides
 who in that company sees it: by default the owner, administrators and managers see everyone's, employees their own. Nobody
 but you sees the name of the file open in SOLIDWORKS on your computer. An export you save to a product is copied into
-BIZOMAT ERP as an engineering document; other exports stay here for one hour.</p>
-<p>In BIZOMAT ERP you can also see and renew your own private connector address and add-in key, and download the add-in
-package. BIZOMAT ERP passes them to your browser and keeps neither; nobody else sees your keys. While CAD Automation is
-used inside BIZOMAT ERP, this service's own pages open there instead; this notice stays here.</p>
-<p>This server, in Amsterdam, the Netherlands, also scans company registration documents that BIZOMAT ERP's companies
-upload for verification: it fetches one document at a time from BIZOMAT ERP over an encrypted connection, scans it for
-malware with ClamAV in a private temporary folder, tells BIZOMAT ERP the result and deletes the document straight away.
+KEVOS® ERP as an engineering document; other exports stay here for one hour.</p>
+<p>In KEVOS® ERP you can also see and renew your own private connector address and add-in key, and download the add-in
+package. KEVOS® ERP passes them to your browser and keeps neither; nobody else sees your keys. While CAD Automation is
+used inside KEVOS® ERP, this service's own pages open there instead; this notice stays here.</p>
+<p>This server, in Amsterdam, the Netherlands, also scans company registration documents that KEVOS® ERP's companies
+upload for verification: it fetches one document at a time from KEVOS® ERP over an encrypted connection, scans it for
+malware with ClamAV in a private temporary folder, tells KEVOS® ERP the result and deletes the document straight away.
 Nothing from the document is kept or logged here.</p></section>
 <section id="google"><h2>Sign in with Google</h2>
 <p>If you choose Continue with Google, Google tells this service your name, your email address, whether that address is
@@ -407,7 +407,7 @@ your Google account settings (Security, Third-party connections).</p></section>
 measurements, preview images of your SOLIDWORKS model), under that assistant's own privacy terms. It can only do what the
 tools allow, only while you keep it connected, and only with the computers paired to your account.</p></section>
 <section id="who"><h2>Who can see your work</h2>
-<p>Only you and the assistants you connect. The status report to BIZOMAT ERP (above) shows your computers, commands and
+<p>Only you and the assistants you connect. The status report to KEVOS® ERP (above) shows your computers, commands and
 assistants, never your models. The people who run this service can technically reach the data stored on it, as with
 any online service.</p></section>
 <section id="delete"><h2>Deleting your data</h2>
@@ -420,7 +420,7 @@ your sign-in details, ask your administrator or the person who invited you.</p><
 def privacy_page(signed_in: bool = False, base: str = "") -> bytes:
     from . import brand
     body = PRIVACY_BODY.replace("__PLATFORM_PRIVACY__", _esc(brand.site_page("privacy")))
-    return (brand.head("Privacy", "How BIZOMAT CAD Automation handles your account, your computers and your work.",
+    return (brand.head("Privacy", "How KEVOS® CAD Automation handles your account, your computers and your work.",
                        path="/privacy", index=True, base=base)
             + "<body>" + brand.header("", signed_in) + body + brand.footer() + brand.MENU_SCRIPT + "</body></html>").encode()
 
@@ -442,7 +442,7 @@ GOOGLE_G = ('<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
 
 
 def _bizomat_b() -> str:
-    """The BIZOMAT mark (the B and its teal arrow on the navy tile), 18 px, for the sign-in button."""
+    """The KEVOS® mark (the B and its teal arrow on the navy tile), 18 px, for the sign-in button."""
     from . import bizomat_brand as bz
     return (f'<svg width="18" height="18" viewBox="0 0 {bz.MARK_SIZE} {bz.MARK_SIZE}" aria-hidden="true" focusable="false">'
             f'<rect width="{bz.MARK_SIZE}" height="{bz.MARK_SIZE}" rx="{bz.MARK_RADIUS}" fill="{bz.NAVY}"/>'
@@ -451,14 +451,14 @@ def _bizomat_b() -> str:
 
 
 def _google_block(nxt: str = "/", invite: str = "", verb: str = "Continue") -> str:
-    """The sign-in buttons that are turned on ("<verb> with BIZOMAT", "<verb> with Google"), then "or with email";
+    """The sign-in buttons that are turned on ("<verb> with KEVOS®", "<verb> with Google"), then "or with email";
     nothing when neither is on."""
     from . import bizomat_id, oauth
     q = urlencode({k: v for k, v in (("next", nxt), ("invite", invite)) if v and v != "/"})
     q = "?" + q if q else ""
     out = ""
     if bizomat_id.enabled():
-        out += f'<a class="gbtn" href="/auth/bizomat{q}">{_bizomat_b()}<span>{verb} with BIZOMAT</span></a>'
+        out += f'<a class="gbtn" href="/auth/bizomat{q}">{_bizomat_b()}<span>{verb} with KEVOS®</span></a>'
     if oauth.enabled():
         out += f'<a class="gbtn" href="/auth/google{q}">{GOOGLE_G}<span>{verb} with Google</span></a>'
     return out + '<div class="or">or with email</div>' if out else ""
@@ -481,7 +481,7 @@ def _login_page(nxt, error="", email=""):
     if accounts.access_code():  # keeps `next`, so an AI app's sign-in (/oauth/authorize) carries on after the code
         q = "?" + urlencode({"next": nxt}) if nxt and nxt != "/" else ""
         links += f'<div class="links"><a href="/access{_esc(q)}">Have an early access code?</a></div>'
-    return _page("Sign in to BIZOMAT", "Welcome back. Sign in to CAD Automation with your email and password.", "/login",
+    return _page("Sign in to KEVOS®", "Welcome back. Sign in to CAD Automation with your email and password.", "/login",
                  [_field("email", "Email", "email", "username", not email, email),
                   _field("password", "Password", "password", "current-password", bool(email), invalid=bool(error))],
                  "Sign in", nxt, error, links, _google_block(nxt), doctitle="Sign in")
@@ -562,7 +562,7 @@ def new_password_for(scope, drop: bool = False) -> str | None:
 
 def _signup_page(nxt="/", error="", form=None):
     form = form or {}
-    return _page("Create an account", "Create your account for BIZOMAT CAD Automation.", "/signup",
+    return _page("Create an account", "Create your account for KEVOS® CAD Automation.", "/signup",
                  [_field("name", "Your name", "text", "name", True, form.get("name", "")),
                   _field("email", "Email", "email", "username", False, form.get("email", "")),
                   _new_password_field()],
@@ -586,7 +586,7 @@ def _setup_page(nxt, error="", form=None):
 
 def _join_page(token, error="", form=None):
     form = form or {}
-    return _page("Join CAD Automation", "You were invited to BIZOMAT CAD Automation. Create your account.",
+    return _page("Join CAD Automation", "You were invited to KEVOS® CAD Automation. Create your account.",
                  f"/join/{quote(token)}", [_field("name", "Your name", "text", "name", True, form.get("name", "")),
                                            _field("email", "Email", "email", "username", False, form.get("email", "")),
                                            _new_password_field()],
@@ -767,7 +767,7 @@ def _machine_path(path: str) -> bool:
             or path in ("/solidworks/mcp", "/solidworks/mcp/") or path.startswith("/solidworks/mcp/")
             or path.startswith("/.well-known/oauth-")
             or path.startswith(("/v2/device/", "/v2/devices/", "/v2/bridge/")) or path == "/v2/keys"
-            # BIZOMAT ERP's server: its own signed assertion on every request (erplink.py), never a cookie
+            # KEVOS® ERP's server: its own signed assertion on every request (erplink.py), never a cookie
             or path.startswith("/api/erp/v1/"))
 
 
@@ -786,7 +786,7 @@ def _same_origin(scope) -> bool:
     return origin != "null"
 
 
-# The signed-in pages a visitor may arrive at from an old link or a search result, and their section in BIZOMAT ERP
+# The signed-in pages a visitor may arrive at from an old link or a search result, and their section in KEVOS® ERP
 # (owner, 20 Nov 2026: every page of CAD Automation inside the ERP). Only while the ERP says the pages open there
 # (cad_redirect); ?here=1 keeps the sign-in here. Admin is the server owner's and keeps its own way in.
 ERP_PAGES = {"/dashboard": "", "/assistant": "/assistants", "/solidworks": "/computers", "/tools": "/tools",
@@ -853,7 +853,7 @@ class PasswordGate:
             return await self.app(scope, receive, send)
         if scope.get("method") == "GET" and not path.startswith("/api/"):
             moved = _erp_page(path, scope)
-            if moved:  # an old link or a search result: straight to the same section in BIZOMAT ERP, which signs in
+            if moved:  # an old link or a search result: straight to the same section in KEVOS® ERP, which signs in
                 return await _send(send, 302, b"", [(b"location", moved.encode()), (b"cache-control", b"no-store")])
             nxt = path + ("?" + scope["query_string"].decode() if scope.get("query_string") else "")
             return await _send(send, 303, b"", [(b"location", f"/login?next={quote(nxt)}".encode())])
@@ -891,7 +891,7 @@ class PasswordGate:
         if path == "/access":
             if m != "accounts":
                 return await go("/")
-            if not accounts.access_code() or _password_retired():  # retired: every account is a BIZOMAT one
+            if not accounts.access_code() or _password_retired():  # retired: every account is a KEVOS® one
                 return await _send(send, 410, _access_closed_page(), HTML)
             if not post:
                 if current_user(scope) is not None:
@@ -916,7 +916,7 @@ class PasswordGate:
         if path == "/signup":
             if m != "accounts" or not accounts.settings()["open_signup"]:
                 return await go("/login")
-            if _password_retired():  # new accounts come from BIZOMAT's (accounts.bizomat_user), as everyone signs in
+            if _password_retired():  # new accounts come from KEVOS®'s (accounts.bizomat_user), as everyone signs in
                 return await go("/auth/bizomat?" + urlencode({"next": nxt}))
             if not post:
                 return await _send(send, 200, _signup_page(nxt), HTML)
@@ -931,7 +931,7 @@ class PasswordGate:
 
         if path.startswith("/join/"):
             token = path[len("/join/"):]
-            if _password_retired():  # the invite is taken with the BIZOMAT account instead of a new password
+            if _password_retired():  # the invite is taken with the KEVOS® account instead of a new password
                 return await go("/auth/bizomat?" + urlencode({"next": nxt, "invite": token[:200]}))
             if not post:
                 if not accounts.invite_valid(token):
@@ -974,7 +974,7 @@ class PasswordGate:
                 return await go(nxt)  # already signed in on this browser: straight back to work
             from . import bizomat_id, erplink
             if bizomat_id.enabled() and (_password_retired() or (erplink.redirect_on() and q.get("password") != "1")):
-                # CAD Automation works inside BIZOMAT ERP: one sign-in, BIZOMAT's (/login?password=1 keeps this page
+                # CAD Automation works inside KEVOS® ERP: one sign-in, KEVOS®'s (/login?password=1 keeps this page
                 # until password sign-in is retired)
                 return await go("/auth/bizomat?next=" + quote(nxt))
             return await _send(send, 200, _login_page(nxt), HTML)
@@ -994,19 +994,19 @@ class PasswordGate:
         return await go(nxt, _set_account_cookie(scope, await asyncio.to_thread(accounts.start_session, u["id"])))
 
 
-PASSWORD_RETIRED = ("Password sign-in to CAD Automation is retired: everyone signs in with their BIZOMAT account, "
-                    "as in BIZOMAT ERP.")
+PASSWORD_RETIRED = ("Password sign-in to CAD Automation is retired: everyone signs in with their KEVOS® account, "
+                    "as in KEVOS® ERP.")
 
 
 def _retired_page(nxt: str) -> bytes:
-    """Password sign-in is retired: one button on to Sign in with BIZOMAT, keeping where the person was going."""
-    page = _page("Sign in with BIZOMAT", PASSWORD_RETIRED, "/auth/bizomat", [], "Continue with BIZOMAT", nxt)
+    """Password sign-in is retired: one button on to Sign in with KEVOS®, keeping where the person was going."""
+    page = _page("Sign in with KEVOS®", PASSWORD_RETIRED, "/auth/bizomat", [], "Continue with KEVOS®", nxt)
     return page.replace(b'method="post" action="/auth/bizomat"', b'method="get" action="/auth/bizomat"')
 
 
 def _password_retired() -> bool:
-    """BIZOMAT ERP's flag cad_password_retired, which acts only once every account here is linked to a BIZOMAT account
-    (erplink.password_retired). Sign-in, sign-up, invites and early access then go through BIZOMAT's sign-in."""
+    """KEVOS® ERP's flag cad_password_retired, which acts only once every account here is linked to a KEVOS® account
+    (erplink.password_retired). Sign-in, sign-up, invites and early access then go through KEVOS®'s sign-in."""
     from . import bizomat_id, erplink
     return bizomat_id.enabled() and erplink.password_retired()
 
@@ -1091,7 +1091,7 @@ async def _google_flow(path, scope, q, go, send):
 
 
 async def _bizomat_flow(path, scope, q, go, send):
-    """Sign in with BIZOMAT (bizomat_id.py): the same account rules as Google, without the early-access keep step."""
+    """Sign in with KEVOS® (bizomat_id.py): the same account rules as Google, without the early-access keep step."""
     from . import accounts, bizomat_id, oauth
     if not bizomat_id.enabled():
         return await go("/login")
@@ -1108,17 +1108,17 @@ async def _bizomat_flow(path, scope, q, go, send):
                            _setup_page("/", msg), HTML + [(b"set-cookie", clear)])
 
     if not st or not q.get("state") or not _eq(q["state"], st.get("s", "")):
-        return await fail("The BIZOMAT sign-in expired. Try again.")
+        return await fail("The KEVOS® sign-in expired. Try again.")
     if q.get("error"):
-        return await fail("BIZOMAT sign-in was cancelled.")
+        return await fail("KEVOS® sign-in was cancelled.")
     try:
         info = await bizomat_id.exchange(q.get("code", ""), st["r"], st["s"])
     except ValueError as e:
         return await fail(str(e))
     except Exception:
-        return await fail("Could not reach BIZOMAT. Try again.")
+        return await fail("Could not reach KEVOS®. Try again.")
     if not accounts.any_users():
-        return await fail("Create the owner account first, then sign in with BIZOMAT.")
+        return await fail("Create the owner account first, then sign in with KEVOS®.")
     verified = info.get("email_verified") is True
     try:
         u = await asyncio.to_thread(accounts.bizomat_user, info["sub"], info["email"], verified)
@@ -1126,7 +1126,7 @@ async def _bizomat_flow(path, scope, q, go, send):
         return await fail(str(e), 403)
     if u is None:
         if not verified:
-            return await fail("Your BIZOMAT email is not confirmed yet. Confirm it from the email BIZOMAT sent you, then try again.")
+            return await fail("Your KEVOS® email is not confirmed yet. Confirm it from the email KEVOS® sent you, then try again.")
         try:
             if st.get("i") and accounts.invite_valid(st["i"]):
                 u = await asyncio.to_thread(accounts.accept_invite, st["i"], info["email"], info.get("name") or "", None,

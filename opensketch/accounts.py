@@ -231,8 +231,8 @@ def _check_new(email: str, name: str, password: str | None, data: dict, me: str 
 
 def _new_user(email: str, name: str, password: str | None, role: str, google: str | None = None, verified: bool = False,
               by: str = "self", bizomat: str | None = None) -> dict:
-    """A password of None (Google or BIZOMAT sign-up) stores no usable password until the person sets one. verified:
-    the email is proven (Google or BIZOMAT said so, or the owner set the server up); typed emails are not."""
+    """A password of None (Google or KEVOS® sign-up) stores no usable password until the person sets one. verified:
+    the email is proven (Google or KEVOS® said so, or the owner set the server up); typed emails are not."""
     salt = secrets.token_bytes(16)
     u = {"id": uuid.uuid4().hex[:12], "email": email, "name": name, "role": role,
          "salt": salt.hex(), "hash": _hash(password, salt) if password else "", "created": int(time.time()),
@@ -297,8 +297,8 @@ def find_by_email(email: str) -> dict | None:
 
 
 def confirmed_accounts() -> list[dict]:
-    """The accounts whose email address is proven, for the status report to BIZOMAT ERP (erpstatus.py): [{id, email,
-    bizomat}]. Proven means what `email_verified` records: the owner's own setup, a confirmed Google or BIZOMAT
+    """The accounts whose email address is proven, for the status report to KEVOS® ERP (erpstatus.py): [{id, email,
+    bizomat}]. Proven means what `email_verified` records: the owner's own setup, a confirmed Google or KEVOS®
     sign-in, or a link to one. An email typed at sign-up, on an invite, by the owner on the Admin page or by an early
     tester is never proven, so such an account is left out: matching on it could show one person's computers to
     someone else. Suspended accounts are included (their computers then read as offline)."""
@@ -615,19 +615,19 @@ def google_user(sub: str, email: str, verified: bool, managed: bool = True) -> d
 
 
 def bizomat_user(sub: str, email: str, verified: bool) -> dict | None:
-    """The account for a BIZOMAT sign-in (bizomat_id.py), by the same rules as Google: already linked to this BIZOMAT
-    account, or the account with the same email when BIZOMAT says the email is confirmed (BIZOMAT confirms every
+    """The account for a KEVOS® sign-in (bizomat_id.py), by the same rules as Google: already linked to this KEVOS®
+    account, or the account with the same email when KEVOS® says the email is confirmed (KEVOS® confirms every
     address with a link sent to it, so the person holds that mailbox), which gets linked. None when there is no such
     account. An account whose typed email was never proven is taken over as for Google."""
     return _linked_user("bizomat", sub, email, verified, True)
 
 
 def erp_user(sub: str, email: str, verified: bool, name: str) -> dict:
-    """The CAD Automation account of a person BIZOMAT ERP vouches for (erplink.py: a signed assertion from the ERP,
-    whose sign-in this is): linked to their BIZOMAT account, else the account with the same email when BIZOMAT says it
-    is confirmed (the same rules as Sign in with BIZOMAT), else a new account linked to it, made even when open sign-up
+    """The CAD Automation account of a person KEVOS® ERP vouches for (erplink.py: a signed assertion from the ERP,
+    whose sign-in this is): linked to their KEVOS® account, else the account with the same email when KEVOS® says it
+    is confirmed (the same rules as Sign in with KEVOS®), else a new account linked to it, made even when open sign-up
     is off, with no password (the ERP's sign-in is the one sign-in). Raises AccountError when there is no owner yet,
-    the account is suspended, or an account with that email exists and BIZOMAT has not confirmed the address."""
+    the account is suspended, or an account with that email exists and KEVOS® has not confirmed the address."""
     sub = str(sub or "").strip()
     if not sub or len(sub) > 64:
         raise AccountError("The ERP did not say who this is.")
@@ -644,7 +644,7 @@ def erp_user(sub: str, email: str, verified: bool, name: str) -> dict:
                     raise AccountError("The ERP account has no usable email address.")
                 if any(x["email"] == addr for x in data["users"]):
                     raise AccountError("A CAD Automation account with this email already exists. Confirm your email "
-                                       "address in BIZOMAT, then open CAD Automation again.")
+                                       "address in KEVOS®, then open CAD Automation again.")
                 hit = _new_user(addr, (name or addr.split("@")[0]).strip()[:80] or addr, None, "member", bizomat=sub,
                                 verified=verified)
                 data["users"].append(hit)

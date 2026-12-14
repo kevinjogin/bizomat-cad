@@ -197,7 +197,7 @@ def _publish(rec: dict, raw: bytes, fmt: str, name: str, part_id: str | None, ow
         old = mine.pop(0)  # this person's oldest download makes room for their new one
         _drop(directory, old["_id"])
         items.remove(old)
-    # Inside a company (BIZOMAT ERP, tenancy.py): the export belongs to it, and its storage limit applies the same
+    # Inside a company (KEVOS® ERP, tenancy.py): the export belongs to it, and its storage limit applies the same
     # way (its oldest export makes room; every export is a one-hour download, kept for longer only in the ERP).
     company = tenancy.company()
     if company:
@@ -303,7 +303,7 @@ def preview_record(rec: dict, view: str, width: int, height: int, part_id: str |
 
 
 def items_for(company: str | None = None, owners: set | None = None) -> list[dict]:
-    """Live exports for BIZOMAT ERP (erplink.py): of one company, optionally of some people only. Newest first."""
+    """Live exports for KEVOS® ERP (erplink.py): of one company, optionally of some people only. Newest first."""
     now = time.time()
     out = []
     for i in _items(_directory()):

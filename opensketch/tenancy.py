@@ -1,4 +1,4 @@
-"""The company a request acts for, when CAD Automation runs inside BIZOMAT ERP (erplink.py; docs/ERP-MODULE.md).
+"""The company a request acts for, when CAD Automation runs inside KEVOS® ERP (erplink.py; docs/ERP-MODULE.md).
 
 Set for the length of one request: by the AI connector's gate from the connection's company (an AI connection is
 bound to one company when the person approves it), and by the ERP's API from its signed assertion. While it is set,

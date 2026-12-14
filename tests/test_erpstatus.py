@@ -1,4 +1,4 @@
-"""The status report to BIZOMAT ERP (opensketch/erpstatus.py): off without the BIZOMAT client secret and on a server
+"""The status report to KEVOS® ERP (opensketch/erpstatus.py): off without the KEVOS® client secret and on a server
 without accounts; HTTP Basic with the client cad; only accounts whose email is proven; nothing secret in the body;
 every text and list within the ERP's limits (checked by a stand-in for the ERP's endpoint that applies the ERP's own
 rules); a withdrawn account; failures that back off and never stop the server; the work in its own thread, never on
@@ -198,7 +198,7 @@ def _owner(email="owner@example.com"):
 
 
 def _invited(email, name, **link):
-    """A member who joined from an invite, signing in with Google or BIZOMAT (both prove the email)."""
+    """A member who joined from an invite, signing in with Google or KEVOS® (both prove the email)."""
     token = accounts.create_invite("owner")
     return accounts.accept_invite(token, email, name, None, **link)
 
@@ -300,7 +300,7 @@ def test_only_proven_emails_are_reported_with_the_cad_client(erp):
     owner = _owner()
     accounts.set_open_signup(True)
     accounts.create_member("typed@example.com", "Typed Member", "a-long-password-2")       # typed by the owner
-    linked = _invited("linked@example.com", "Linked Member", bizomat="bz-user-123")          # BIZOMAT sign-in
+    linked = _invited("linked@example.com", "Linked Member", bizomat="bz-user-123")          # KEVOS® sign-in
     _invited("google@example.com", "Google Member", google="g-123")                          # Google sign-in
     accounts.sign_up("signedup@example.com", "Signed Up", "a-long-password-3")              # typed at sign-up
     accounts.create_tester()                                                                 # early access
@@ -318,7 +318,7 @@ def test_only_proven_emails_are_reported_with_the_cad_client(erp):
     assert got["linked@example.com"]["sub"] == "bz-user-123" and got["owner@example.com"]["sub"] is None
     st = rep.status()
     assert st["on"] and st["accounts"] == 3 and st["left_out"] == 4 and st["last_error"] is None and st["last_ok"]
-    # an account that proves its email later (a BIZOMAT sign-in links it) is reported from then on
+    # an account that proves its email later (a KEVOS® sign-in links it) is reported from then on
     accounts.bizomat_user("bz-user-999", "typed@example.com", True)
     assert rep.round() is True
     assert "typed@example.com" in {a["email"] for a in erp.bodies()[-1]["accounts"]}
@@ -435,7 +435,7 @@ def test_failures_back_off_and_say_why(erp, monkeypatch):
     t0 = time.monotonic()
     assert rep.round() is False
     st = rep.status()
-    assert st["last_error"]["message"] == "BIZOMAT ERP answered 500." and st["failures"] == 1 and st["last_ok"] is None
+    assert st["last_error"]["message"] == "KEVOS® ERP answered 500." and st["failures"] == 1 and st["last_ok"] is None
     assert rep._hold_until - t0 >= erpstatus.BACKOFF_FIRST - 1
     assert rep.round() is False and rep._hold_until - time.monotonic() >= 2 * erpstatus.BACKOFF_FIRST - 1
     erp.mode = "429"
@@ -451,14 +451,14 @@ def test_failures_back_off_and_say_why(erp, monkeypatch):
     monkeypatch.setattr(erpstatus, "account_report",
                         lambda a: dict(erpstatus.withdrawal(a["email"]), computers=[{"name": "x" * 101, "online": True}]))
     assert rep.round() is False
-    assert rep.last_error["message"].startswith("BIZOMAT ERP refused the report (400: accounts.0.computers.0.name")
+    assert rep.last_error["message"].startswith("KEVOS® ERP refused the report (400: accounts.0.computers.0.name")
     monkeypatch.setattr(erpstatus, "account_report", real)
     assert rep.round() is True
     st = rep.status()
     assert st["failures"] == 0 and st["last_ok"] and rep._hold_until == 0.0
     # nobody listening, and an ERP that does not answer in time
     monkeypatch.setenv("BIZOMAT_ID_URL", f"http://127.0.0.1:{_free_port()}/company")
-    assert rep.round() is False and rep.last_error["message"].startswith("Could not reach BIZOMAT ERP")
+    assert rep.round() is False and rep.last_error["message"].startswith("Could not reach KEVOS® ERP")
     monkeypatch.setenv("BIZOMAT_ID_URL", erp.url)
     monkeypatch.setattr(erpstatus, "TIMEOUT", 0.3)
     erp.hold = threading.Event()
@@ -570,7 +570,7 @@ def test_the_admin_page_shows_the_status(erp, monkeypatch):
     st = c.get("/api/admin/people").json()["erp"]
     assert st["last_ok"] and st["accounts"] == 1 and st["last_error"] is None and SECRET not in json.dumps(st)
     page = c.get("/admin").text
-    assert "BIZOMAT ERP" in page and 'id="erp-state"' in page
+    assert "KEVOS® ERP" in page and 'id="erp-state"' in page
     # people who are not the owner see none of it
     accounts.create_member("member@example.com", "Member", "a-long-password-2")
     m = TestClient(server.app)
@@ -580,13 +580,13 @@ def test_the_admin_page_shows_the_status(erp, monkeypatch):
 
 def test_the_privacy_notice_says_what_goes_to_the_erp():
     page = TestClient(server.app).get("/privacy").text
-    assert 'id="erp"' in page and "BIZOMAT ERP" in page and "confirmed" in page
+    assert 'id="erp"' in page and "KEVOS® ERP" in page and "confirmed" in page
 
 
 # ----------------------------------------------------------------------------- end to end, with the real ERP
 
 def _work_app() -> str | None:
-    """The BIZOMAT work app (kevinjogin/bizomat-site, apps/work, built with `npm run build:node`), named by
+    """The KEVOS® work app (kevinjogin/bizomat-site, apps/work, built with `npm run build:node`), named by
     BIZOMAT_WORK_APP. Without it this test is skipped: it is a check to run by hand before a release."""
     import os
     import shutil
@@ -603,7 +603,7 @@ def work(tmp_path):
     import subprocess
     path = _work_app()
     if path is None:
-        pytest.skip("set BIZOMAT_WORK_APP to the BIZOMAT work app (apps/work, built) to run this test")
+        pytest.skip("set BIZOMAT_WORK_APP to the KEVOS® work app (apps/work, built) to run this test")
     port = _free_port()
     base = f"http://127.0.0.1:{port}"
     data = tmp_path / "work"
@@ -642,7 +642,7 @@ def _abn() -> str:
 
 @pytest.mark.slow
 def test_the_real_erp_shows_each_report_to_the_right_people(work, monkeypatch):
-    """CAD Automation reports to the real BIZOMAT work app (its /company/api/id/cad-status), and BIZOMAT ERP shows each
+    """CAD Automation reports to the real KEVOS® work app (its /company/api/id/cad-status), and KEVOS® ERP shows each
     computer to the right people: a registered company's owner and administrator see everyone's, a member their own,
     another company nothing, and an account whose email CAD Automation never proved shows nowhere."""
     import sqlite3
@@ -679,7 +679,7 @@ def test_the_real_erp_shows_each_report_to_the_right_people(work, monkeypatch):
         assert c.post(f"/company/api/company/invitations/{token}/accept", json={}).status_code in (200, 201)
 
     # CAD Automation's own accounts: the owner (set up with this email), Abe and Oz with a Google sign-in, Mia linked to
-    # her BIZOMAT account under another email, and Tia typed in by the owner (never proven)
+    # her KEVOS® account under another email, and Tia typed in by the owner (never proven)
     owner = _owner("cora@example.com")
     abe_cad = _invited("abe@example.com", "Abe", google="g-abe")
     mia_cad = _invited("mia.cad@example.com", "Mia", bizomat=mia_id)

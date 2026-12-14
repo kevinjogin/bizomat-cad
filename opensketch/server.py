@@ -45,9 +45,9 @@ VERSION = _commit()
 @asynccontextmanager
 async def lifespan(_app):
     _warm_owner()  # CAD runs in worker processes, one per person (cadworker.py): start the owner's now
-    _erp_status("start")  # reports to BIZOMAT ERP when its client secret is set (erpstatus.py), in its own thread
-    _evidence_scan("start")  # scans BIZOMAT ERP's verification documents with ClamAV (evidencescan.py), its own thread
-    _erp_link("start")  # CAD Automation inside BIZOMAT ERP: the sync once a minute (erplink.py), its own thread
+    _erp_status("start")  # reports to KEVOS® ERP when its client secret is set (erpstatus.py), in its own thread
+    _evidence_scan("start")  # scans KEVOS® ERP's verification documents with ClamAV (evidencescan.py), its own thread
+    _erp_link("start")  # CAD Automation inside KEVOS® ERP: the sync once a minute (erplink.py), its own thread
     try:
         async with mcp_server.lifespan_context():
             yield
@@ -208,7 +208,7 @@ def _inline_hash(tag: str) -> str:
 
 
 # Every page runs only the scripts this server wrote: /ui/app.js and the two inline scripts, by their hashes. Under
-# bizomat.ai the BIZOMAT website and Project Management share this origin, so a page here must never run a script
+# bizomat.ai the KEVOS® website and Project Management share this origin, so a page here must never run a script
 # from anywhere else. Style attributes need 'unsafe-inline'. Forms are not limited: the consent page's answer
 # redirects to the AI app's own address.
 PAGE_CSP = ("default-src 'self'; script-src 'self' " + " ".join(_inline_hash(t) for t in (brand.MENU_SCRIPT, auth.SHOW_SCRIPT))
@@ -241,7 +241,7 @@ class PagePolicy:
         return await self.app(scope, receive, with_policy)
 
 
-app = FastAPI(title="BIZOMAT CAD Automation", lifespan=lifespan, docs_url=None, redoc_url=None)  # /docs is the documentation page
+app = FastAPI(title="KEVOS® CAD Automation", lifespan=lifespan, docs_url=None, redoc_url=None)  # /docs is the documentation page
 app.add_middleware(auth.PasswordGate)
 app.add_middleware(RequestLog)
 app.add_middleware(BodyLimit)  # before the sign-in gate reads anything
@@ -571,7 +571,7 @@ def api_suspend_user(user_id: str, req: Suspend, request: Request):
 @app.get("/api/admin/people")
 def api_admin_people(request: Request):
     """Owner (Admin page): everyone with an account, their computers and connected AI apps; invites and sign-up settings;
-    whether the status report to BIZOMAT ERP is on, its last success and its last error (erpstatus.status)."""
+    whether the status report to KEVOS® ERP is on, its last success and its last error (erpstatus.status)."""
     from . import accounts, mcpauth
     _owner(request)
     people = []
@@ -597,7 +597,7 @@ def api_artifact(artifact_id: str, filename: str, expires: str = "", signature: 
         path, info = artifacts.resolve(artifact_id, filename, expires, signature)
     except artifacts.ArtifactError:
         raise HTTPException(404, "No such artifact") from None
-    # A company's export (BIZOMAT ERP): only while its owner's role there may download, and every download goes into
+    # A company's export (KEVOS® ERP): only while its owner's role there may download, and every download goes into
     # the company's history at the next sync (erplink.py, contract 2). Previews are pictures, not CAD files.
     from . import erplink
     if info.get("format") != "png":
@@ -914,7 +914,7 @@ def download_solidworks_sha256():
 from . import devicebridge  # noqa: E402
 
 app.include_router(devicebridge.router)
-# CAD Automation inside BIZOMAT ERP: the ERP's signed calls (erplink.py; docs/ERP-MODULE.md).
+# CAD Automation inside KEVOS® ERP: the ERP's signed calls (erplink.py; docs/ERP-MODULE.md).
 from . import erplink  # noqa: E402
 app.include_router(erplink.router)
 
@@ -941,7 +941,7 @@ def _is_owner(request: Request) -> bool:
     return bool(u and u.get("role") == "owner" and not u.get("legacy"))
 
 
-# Where each page opens in BIZOMAT ERP once CAD Automation works there (erplink.py; flag cad_redirect in the ERP). Owner,
+# Where each page opens in KEVOS® ERP once CAD Automation works there (erplink.py; flag cad_redirect in the ERP). Owner,
 # 20 Nov 2026: everything of CAD Automation in the ERP, no pages at bizomat.ai/cad; the product page and the
 # documentation go there too. The privacy notice stays (a legal page anyone can read), and so do the programs: the AI
 # connector and its sign-in, the computers' link, the installer and /healthz.
@@ -952,7 +952,7 @@ VISITOR_SECTIONS = ("overview", "docs")
 
 
 def _erp_redirect(request: Request, name: str) -> Response | None:
-    """The same section in BIZOMAT ERP while the ERP says the old pages open there: for a person who works with CAD
+    """The same section in KEVOS® ERP while the ERP says the old pages open there: for a person who works with CAD
     Automation there, and for a visitor on the product page or the documentation; None otherwise (the page here, as
     before, and after a rollback). ?here=1 keeps a page here, for support."""
     from . import erplink
@@ -984,7 +984,7 @@ async def _app_page(request: Request, name: str) -> Response:
 
 @app.get("/admin")
 async def admin_page(request: Request):
-    """The owner's Admin page; anyone else is sent to their Home. While CAD Automation works inside BIZOMAT ERP, the
+    """The owner's Admin page; anyone else is sent to their Home. While CAD Automation works inside KEVOS® ERP, the
     owner manages it in the ERP console's CAD Automation panel (?here=1 keeps this page, for support)."""
     from . import erplink
     if not _is_owner(request):
@@ -1031,7 +1031,7 @@ def _signed_in(request: Request) -> bool:
 
 @app.get("/overview")
 async def overview_page(request: Request):
-    """The product page, for everyone (the sign-in gate lets it through); in BIZOMAT ERP while CAD Automation works there."""
+    """The product page, for everyone (the sign-in gate lets it through); in KEVOS® ERP while CAD Automation works there."""
     from . import site
     moved = _erp_redirect(request, "overview")
     if moved is not None:
@@ -1041,7 +1041,7 @@ async def overview_page(request: Request):
 
 @app.get("/docs")
 async def docs_page(request: Request):
-    """Setup, connection, verification and troubleshooting, for everyone; in BIZOMAT ERP while CAD Automation works there."""
+    """Setup, connection, verification and troubleshooting, for everyone; in KEVOS® ERP while CAD Automation works there."""
     from . import site
     moved = _erp_redirect(request, "docs")
     if moved is not None:
@@ -1140,7 +1140,7 @@ async def oauth_token(request: Request):
     try:
         out = await _oauth_client_call(request, mcpauth.token)
     except mcpauth.OAuthError as e:
-        extra = {"WWW-Authenticate": 'Basic realm="BIZOMAT CAD Automation"'} if e.status == 401 else {}
+        extra = {"WWW-Authenticate": 'Basic realm="KEVOS® CAD Automation"'} if e.status == 401 else {}
         return JSONResponse(e.body(), status_code=e.status, headers={**OAUTH_CORS, **extra})
     return JSONResponse(out, headers={**OAUTH_CORS, "Pragma": "no-cache"})
 
@@ -1174,7 +1174,7 @@ async def oauth_authorize(request: Request):
     uid = u["id"] if u else "local"
     from . import erplink
     if u and erplink.in_erp(u["id"]) and not erplink.working_companies(u["id"]):
-        # read only in every company where they are inside BIZOMAT ERP: refused there, never by person (contract 2)
+        # read only in every company where they are inside KEVOS® ERP: refused there, never by person (contract 2)
         return _auth_html(auth.oauth_problem_page(erplink.read_only_error(u["id"], None).message), 403)
     return _auth_html(auth.consent_page(rec["name"], req["redirect_uri"], u, mcpauth.sign_request(req, uid),
                                         rec.get("host", "") if rec.get("cimd") else "",
@@ -1200,7 +1200,7 @@ async def oauth_decide(request: Request):
     if form.get("action") == "deny":
         return RedirectResponse(mcpauth.with_query(req["redirect_uri"], error="access_denied", state=req["state"] or None,
                                                    iss=iss), status_code=303)
-    # Inside BIZOMAT ERP (erplink.py): the connection works in the company chosen on the page, one the person may use.
+    # Inside KEVOS® ERP (erplink.py): the connection works in the company chosen on the page, one the person may use.
     from . import erplink
     if u and erplink.in_erp(u["id"]):
         company = str(form.get("company") or "")

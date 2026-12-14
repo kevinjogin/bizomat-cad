@@ -84,7 +84,7 @@ namespace OpenSketch.Sw
             }
             finally
             {
-                m.Extension.FinishRecordingUndoObject2("BIZOMAT: " + (string.IsNullOrEmpty(summary) ? feats.Count + " features" : summary), false);
+                m.Extension.FinishRecordingUndoObject2("KEVOS®: " + (string.IsNullOrEmpty(summary) ? feats.Count + " features" : summary), false);
                 placedRes = placed == null ? null : new Dictionary<string, object>();
                 RollForward(m, placed, placedRes);
             }

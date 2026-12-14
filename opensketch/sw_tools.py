@@ -51,7 +51,7 @@ async def _thread(fn, *args):
 # Errors a geometry tool reports as a plain error result (anything else is a bug and is raised).
 GEOM_ERRORS = (ValueError, importer.ImportError_, cadworker.CadUnavailable, cadworker.CadJobError)
 
-SW_GUIDE = """You are building in SOLIDWORKS 2022 on the user's computer through the BIZOMAT CAD Automation add-in.
+SW_GUIDE = """You are building in SOLIDWORKS 2022 on the user's computer through the KEVOS® CAD Automation add-in.
 Everything you
 make is a native SOLIDWORKS feature in the user's own file, and the user may change the file by hand between
 your calls, so read before you write (sw_get_document).
@@ -251,7 +251,7 @@ async def _simple(op: str, args: dict, timeout: float = swbridge.DEFAULT_TIMEOUT
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False))
 @_routed
 async def sw_status(device: _DEV = None) -> CallToolResult:
-    """Is SOLIDWORKS connected through the BIZOMAT CAD Automation add-in, which version, and which documents are open
+    """Is SOLIDWORKS connected through the KEVOS® CAD Automation add-in, which version, and which documents are open
     (path, title, part or assembly, active, unsaved changes). Call it first."""
     st = _status(_who())
     if not st.get("connected"):
@@ -1246,14 +1246,14 @@ async def sw_export(format: Literal["step", "stl", "x_t", "igs", "sldprt", "slda
         info = await _thread(artifacts.publish, rec, raw, fmt, (res or {}).get("title") or "SOLIDWORKS")
     except artifacts.ArtifactError as exc:
         return _text({"error": str(exc)}, True)
-    # Inside a BIZOMAT ERP company whose download setting does not cover this person's role: the export is kept for
+    # Inside a KEVOS® ERP company whose download setting does not cover this person's role: the export is kept for
     # the company (one hour, in the ERP's CAD Automation, Exports), without a link (erplink.py, contract 2).
     from . import erplink, tenancy
     company = tenancy.company()
     if company and not erplink.may_export(store.owner_of(_who()), company):
         info = {k: v for k, v in info.items() if k != "download_url"}
         info["download"] = ("Not allowed for your role in this company, so there is no download link. The export is kept "
-                            "for an hour in BIZOMAT ERP (CAD Automation, Exports), where someone who may download can save "
+                            "for an hour in KEVOS® ERP (CAD Automation, Exports), where someone who may download can save "
                             "it to a product.")
     return _text(dict(res, **info))
 

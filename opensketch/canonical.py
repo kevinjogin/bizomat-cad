@@ -1,6 +1,6 @@
 """One public address, and the other addresses the same app answers on.
 
-- OPENSKETCH_PUBLIC_URL: the canonical address. It may carry a path: "https://bizomat.ai/cad", where the BIZOMAT
+- OPENSKETCH_PUBLIC_URL: the canonical address. It may carry a path: "https://bizomat.ai/cad", where the KEVOS®
   website owns the rest of bizomat.ai. Links, canonical tags and the OAuth metadata of new connections use it.
 - OPENSKETCH_REDIRECT_HOSTS: old host names, comma separated. A browser asking one of them for a page gets a
   permanent redirect (301) to the same path and query under the canonical address; the browser keeps the #fragment.

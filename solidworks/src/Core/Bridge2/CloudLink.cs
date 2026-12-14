@@ -22,7 +22,7 @@ namespace OpenSketch.Sw.Bridge
 
         public bool Paired => !string.IsNullOrEmpty(DeviceId) && GatewayJwk != null && !Revoked;
 
-        /// <summary>CAD Automation's address under the BIZOMAT platform.</summary>
+        /// <summary>CAD Automation's address under the KEVOS® platform.</summary>
         public const string Address = "https://bizomat.ai/cad";
 
         /// <summary>Its earlier addresses: the same server and the same pairings, now under bizomat.ai/cad.</summary>

@@ -1,4 +1,4 @@
-"""Sign in with BIZOMAT (opensketch/bizomat_id.py): off without its secret; PKCE and state; the code swapped server to
+"""Sign in with KEVOS® (opensketch/bizomat_id.py): off without its secret; PKCE and state; the code swapped server to
 server with the client secret; accounts linked by a confirmed email, created only from an invite or open sign-up."""
 import base64
 from urllib.parse import parse_qs, urlparse
@@ -47,7 +47,7 @@ def test_off_without_a_good_secret(monkeypatch):
     _owner(c)
     assert c.get("/api/account").json()["bizomat"] is False
     c.get("/logout")
-    assert b"with BIZOMAT" not in c.get("/login").content
+    assert "with KEVOS®".encode() not in c.get("/login").content
     assert c.get("/auth/bizomat", follow_redirects=False).headers["location"] == "/login"
     for bad in ("short", "has a space" + "x" * 40):
         monkeypatch.setenv("BIZOMAT_ID_CLIENT_SECRET", bad)
@@ -64,7 +64,7 @@ def test_start_sends_the_browser_to_bizomat_with_pkce(monkeypatch):
     assert c.get("/api/account").json()["bizomat"] is True
     c.get("/logout")
     page = c.get("/login").content
-    assert b"Continue with BIZOMAT" in page and b'href="/auth/bizomat"' in page and b"or with email" in page
+    assert "Continue with KEVOS®".encode() in page and b'href="/auth/bizomat"' in page and b"or with email" in page
     r = c.get("/auth/bizomat?next=/history", follow_redirects=False)
     assert r.status_code == 303
     url = urlparse(r.headers["location"])
@@ -92,7 +92,7 @@ def test_links_an_existing_account_by_confirmed_email(monkeypatch):
     assert f"{bizomat_id.STATE_COOKIE}=;" in " ".join(r.headers.get_list("set-cookie"))  # the step cookie is cleared
     me = c.get("/api/account").json()["user"]
     assert me["email"] == "owner@example.com" and me["bizomat"] and me["role"] == "owner" and me["has_password"]
-    # the link holds by BIZOMAT account id, even after the email changes at BIZOMAT
+    # the link holds by KEVOS® account id, even after the email changes at KEVOS®
     c.get("/logout")
     _on(monkeypatch, {"sub": "bz-1", "email": "renamed@example.com", "email_verified": True, "name": "Owner"})
     assert _round(c).status_code == 303 and c.get("/api/account").json()["user"]["email"] == "owner@example.com"
@@ -119,16 +119,16 @@ def test_new_people_need_an_invite_or_open_sign_up(monkeypatch):
     assert r.status_code == 403 and b"invite-only" in r.content
     token = owner.post("/api/account/invites").json()["url"].split("/join/")[1]
     page = stranger.get(f"/join/{token}").content
-    assert b"Join with BIZOMAT" in page and f"invite={token}".encode() in page
+    assert "Join with KEVOS®".encode() in page and f"invite={token}".encode() in page
     r = _round(stranger, token)
     assert r.status_code == 303
     me = stranger.get("/api/account").json()["user"]
     assert me["name"] == "New Person" and me["bizomat"] and me["has_password"] is False and me["role"] == "member"
     assert not accounts.invite_valid(token)
     # open sign-up
-    assert b"Sign up with BIZOMAT" not in TestClient(server.app).get("/signup").content  # sign-up is closed
+    assert "Sign up with KEVOS®".encode() not in TestClient(server.app).get("/signup").content  # sign-up is closed
     owner.post("/api/account/settings", json={"open_signup": True})
-    assert b"Sign up with BIZOMAT" in TestClient(server.app).get("/signup").content
+    assert "Sign up with KEVOS®".encode() in TestClient(server.app).get("/signup").content
     _on(monkeypatch, {"sub": "bz-3", "email": "third@example.com", "email_verified": True, "name": "Third"})
     third = TestClient(server.app)
     assert _round(third).status_code == 303 and third.get("/api/account").json()["user"]["email"] == "third@example.com"
@@ -142,7 +142,7 @@ def test_a_typed_email_is_taken_over_and_a_suspended_account_stays_out(monkeypat
     r = typed.post("/signup", data={"name": "Typed", "email": "typed@example.com", "new_password": "typed password"},
                    follow_redirects=False)
     assert r.status_code == 303
-    # whoever typed that address never proved it: the person BIZOMAT vouches for takes the account over
+    # whoever typed that address never proved it: the person KEVOS® vouches for takes the account over
     _on(monkeypatch, {"sub": "bz-4", "email": "typed@example.com", "email_verified": True, "name": "Typed"})
     holder = TestClient(server.app)
     assert _round(holder).status_code == 303
@@ -215,4 +215,4 @@ def test_the_code_is_swapped_with_the_client_secret_and_the_verifier(monkeypatch
 
 def test_privacy_notice_says_what_bizomat_shares():
     page = TestClient(server.app).get("/privacy").text
-    assert "Sign in with BIZOMAT" in page and "does not keep your companies" in page
+    assert "Sign in with KEVOS®" in page and "does not keep your companies" in page

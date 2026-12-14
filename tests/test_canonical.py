@@ -1,4 +1,4 @@
-"""CAD Automation under the BIZOMAT website's address: OPENSKETCH_PUBLIC_URL = https://bizomat.ai/cad.
+"""CAD Automation under the KEVOS® website's address: OPENSKETCH_PUBLIC_URL = https://bizomat.ai/cad.
 
 - Requests under /cad are served with the prefix taken off (the app sees its own paths) and every root path the app
   writes gets it back: links in HTML, Location headers, cookie paths. No link on any page leaves /cad.
@@ -299,7 +299,7 @@ def test_google_sign_in_comes_back_under_cad(monkeypatch):
 
 
 def test_bizomat_sign_in_comes_back_under_cad(monkeypatch):
-    """BIZOMAT sends the person back under /cad: the return address BIZOMAT lists for the client "cad" (its setting
+    """KEVOS® sends the person back under /cad: the return address KEVOS® lists for the client "cad" (its setting
     BIZOMAT_ID_CLIENTS) is https://bizomat.ai/cad/auth/bizomat/callback, and the state cookie is scoped there."""
     from opensketch import bizomat_id
     browser = _setup_owner()

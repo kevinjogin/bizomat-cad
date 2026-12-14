@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 namespace OpenSketch.Sw.Core
 {
     /// <summary>
-    /// The BIZOMAT wordmark and mark (Core/BrandArt.cs) drawn with GDI+: the add-in's icons and task pane, and the
+    /// The KEVOS® wordmark and mark (Core/BrandArt.cs) drawn with GDI+: the add-in's icons and task pane, and the
     /// Companion's tray icon. Compiled into those two Windows programs only (the Linux tests compile Core, which has no
     /// drawing in it). Callers draw inside their own try/catch: nothing here may close SOLIDWORKS.
     /// </summary>
