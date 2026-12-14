@@ -42,10 +42,10 @@ namespace OpenSketch.Sw.Core
         public const string BarPath = "";
 
         // RGB
-        public static readonly int[] Navy = { 10, 31, 51 };        // #0a1f33, the wordmark
-        public static readonly int[] Teal = { 15, 118, 110 };      // #0f766e, buttons, links
-        public static readonly int[] TealHover = { 17, 94, 89 };   // #115e59
-        public static readonly int[] TealMark = { 20, 184, 166 };  // #14b8a6, the forward arrow in the logo
+        public static readonly int[] Navy = { 0, 37, 129 };        // #002581, the wordmark
+        public static readonly int[] Teal = { 35, 78, 216 };      // #234ed8, buttons, links
+        public static readonly int[] TealHover = { 0, 37, 129 };   // #002581
+        public static readonly int[] TealMark = { 49, 98, 255 };  // #3162ff, accent
         public static readonly int[] Ink = { 14, 23, 38 };         // #0e1726
         public static readonly int[] Ink2 = { 51, 65, 85 };        // #334155
         public static readonly int[] Muted = { 86, 101, 122 };     // #56657a

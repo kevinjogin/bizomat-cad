@@ -344,9 +344,18 @@ namespace OpenSketch.Sw.Tests
             var word = BrandArt.Polygons(BrandArt.WordmarkPath);
             var b = BrandArt.Polygons(BrandArt.BPath);
             var bar = BrandArt.Polygons(BrandArt.BarPath);
-            Assert.Single(b);      // the K
-            Assert.Single(bar);                  // the forward arrow (teal)
-            Assert.True(word.Count > 6);
+            Assert.Equal(6, b.Count); // K strokes and registered mark
+            Assert.Empty(bar); // single-colour artwork
+            Assert.Equal(13, word.Count);
+            foreach (var poly in b)
+            {
+                Assert.True(poly.Length % 2 == 0 && poly.Length >= 6);
+                for (var i = 0; i < poly.Length; i += 2)
+                {
+                    Assert.InRange(poly[i], 0f, BrandArt.BWidth);
+                    Assert.InRange(poly[i + 1], 0f, BrandArt.Height);
+                }
+            }
             foreach (var poly in word)
             {
                 Assert.True(poly.Length % 2 == 0 && poly.Length >= 6);
@@ -356,7 +365,7 @@ namespace OpenSketch.Sw.Tests
                     Assert.InRange(poly[i + 1], 0f, BrandArt.Height);
                 }
             }
-            Assert.Equal(b[0], word[0]);         // the wordmark starts with the same B
+            Assert.Equal(0f, word[0][0]);
         }
 
         [Fact]
