@@ -1,4 +1,4 @@
-"""Malware scanning of BIZOMAT ERP's verification documents (opensketch/evidencescan.py): off without the BIZOMAT
+"""Malware scanning of KEVOS® ERP's verification documents (opensketch/evidencescan.py): off without the KEVOS®
 client secret or ClamAV; HTTP Basic with the client cad; one document at a time and only with memory free; the
 document checked against its SHA-256, scanned in a private folder and deleted; clean, infected and error verdicts;
 signatures fetched without freshclam's test load; failures back off and never stop the thread. A last test runs the

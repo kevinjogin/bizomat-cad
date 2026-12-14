@@ -55,7 +55,7 @@ namespace Kevos.Companion
             catch (Exception ex)
             {
                 Log.Write("could not start: " + ex);
-                MessageBox.Show("The BIZOMAT Companion could not start: " + ex.Message, BrandArt.Companion, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("The KEVOS® Companion could not start: " + ex.Message, BrandArt.Companion, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 ExitThread();
                 return;
             }
@@ -175,7 +175,7 @@ namespace Kevos.Companion
             });
             var exit = new ToolStripMenuItem("Exit", null, (s, e) =>
             {
-                if (MessageBox.Show("Stop the BIZOMAT Companion? Your AI assistant cannot reach SOLIDWORKS on this computer until it starts again (next sign-in, or from the Start menu).",
+                if (MessageBox.Show("Stop the KEVOS® Companion? Your AI assistant cannot reach SOLIDWORKS on this computer until it starts again (next sign-in, or from the Start menu).",
                                     BrandArt.Companion, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) Quit();
             });
             menu.Items.AddRange(new ToolStripItem[] { header, new ToolStripSeparator(), statusItem, pairItem, pauseItem, new ToolStripSeparator(), startupItem, update, logs, diag, new ToolStripSeparator(), exit });
@@ -325,7 +325,7 @@ namespace Kevos.Companion
             ExitThread();
         }
 
-        /// <summary>The tray icon: the BIZOMAT mark (white B, teal bar, navy tile) with a status dot.</summary>
+        /// <summary>The tray icon: the KEVOS® mark (white B, teal bar, navy tile) with a status dot.</summary>
         static Icon MakeIcon(Color dot)
         {
             using (var bmp = new Bitmap(32, 32))

@@ -1,8 +1,8 @@
-"""Malware scanning of BIZOMAT ERP's verification documents, on this server (owner, 19 Nov 2026).
+"""Malware scanning of KEVOS® ERP's verification documents, on this server (owner, 19 Nov 2026).
 
 Companies upload registration documents (PDF, PNG or JPEG, at most 10 MB) for a platform admin to review by hand.
 No document may be opened or accepted before ClamAV has scanned it clean. ClamAV needs about 1 GB of memory while it
-scans (measured: ClamAV 1.5.4 with the full signature set, 1,000 MB at its peak, about 12 s a file), and BIZOMAT's
+scans (measured: ClamAV 1.5.4 with the full signature set, 1,000 MB at its peak, about 12 s a file), and KEVOS®'s
 own Machines have 512 MB. This server's Machine has 2 GB, so the owner chose to run the scanner here rather than add
 a Machine. The ERP side is kevinjogin/bizomat-site, apps/work/src/worker/company/scan.ts:
 
@@ -12,7 +12,7 @@ a Machine. The ERP side is kevinjogin/bizomat-site, apps/work/src/worker/company
         {"id", "sha256", "verdict": "clean" | "infected" | "error", "signature", "engine", "database"}
 
 This server asks; the ERP never calls in, so there is no new open address and no new secret: the same client and
-secret as Sign in with BIZOMAT and the status report (erpstatus.py). The ERP hands out documents only while its flag
+secret as Sign in with KEVOS® and the status report (erpstatus.py). The ERP hands out documents only while its flag
 evidence_scanning is on, so nothing is fetched before then.
 
 How it runs: one background thread ("evidence-scan", started and stopped by server.lifespan, never on the event loop).
@@ -23,7 +23,7 @@ kept, logged or shown. Signatures are fetched with freshclam into SIG_DIR (the M
 when the first document comes, then every UPDATE_EVERY seconds, without freshclam's test load (which needs as much memory as a scan). Anything that goes
 wrong is an "error" verdict or a wait, never a reason for the server to stop.
 
-Off unless the BIZOMAT client secret is set (bizomat_id.client()) and clamscan and freshclam are installed (the image
+Off unless the KEVOS® client secret is set (bizomat_id.client()) and clamscan and freshclam are installed (the image
 installs them); OPENSKETCH_EVIDENCE_SCAN=0 turns it off.
 """
 

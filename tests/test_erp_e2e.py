@@ -1,4 +1,4 @@
-"""CAD Automation inside BIZOMAT ERP, end to end: the real BIZOMAT work app (kevinjogin/bizomat-site, apps/work, built
+"""CAD Automation inside KEVOS® ERP, end to end: the real KEVOS® work app (kevinjogin/bizomat-site, apps/work, built
 with `npm run build`, run on Node as production runs it, with its own SQLite database and migrations), this engine over
 HTTP, and the stand-in Companion (tests/bridge_fakes.py) paired through the ERP. It replaces the staging walk (the owner
 retired staging on 20 Nov 2026; the audit of that day, decision 1).
@@ -89,7 +89,7 @@ def stack(data, monkeypatch):
     import uvicorn
     path = _work_app()
     if path is None:
-        pytest.skip("set BIZOMAT_WORK_APP to the BIZOMAT work app (apps/work, built) to run this test")
+        pytest.skip("set BIZOMAT_WORK_APP to the KEVOS® work app (apps/work, built) to run this test")
     work_port, cad_port = _free_port(), _free_port()
     work, cad = f"http://127.0.0.1:{work_port}", f"http://127.0.0.1:{cad_port}"
     clients = [{"id": "cad", "name": "CAD Automation", "secretSha256": hashlib.sha256(SECRET.encode()).hexdigest(),
@@ -223,7 +223,7 @@ def test_cad_automation_in_the_real_erp_end_to_end(stack):
     _join(cora, co, mia, "employee", dbfile)
     _join(cora, co, rita, "read_only", dbfile)
 
-    # Earlier work (Part 3, migration): Mia already uses CAD Automation, linked to her BIZOMAT account, with a computer
+    # Earlier work (Part 3, migration): Mia already uses CAD Automation, linked to her KEVOS® account, with a computer
     # and no company yet.
     token = accounts.create_invite("owner")
     mia_cad = accounts.accept_invite(token, "mia@example.com", "Mia", None, bizomat=mia.id)
@@ -333,7 +333,7 @@ def test_cad_automation_in_the_real_erp_end_to_end(stack):
         _flag(dbfile, "cad_password_retired", "on")
         erplink.sync_once()
         r = httpx.get(cad + "/login?password=1", follow_redirects=False)
-        check("password sign-in retired: the page goes to Sign in with BIZOMAT", r.status_code == 303 and r.headers["location"].startswith("/auth/bizomat"), f"{r.status_code} {r.headers.get('location')}")
+        check("password sign-in retired: the page goes to Sign in with KEVOS®", r.status_code == 303 and r.headers["location"].startswith("/auth/bizomat"), f"{r.status_code} {r.headers.get('location')}")
         r = httpx.post(cad + "/login", data={"email": "cora@example.com", "password": "a-long-password-1", "next": "/"}, follow_redirects=False)
         check("password sign-in retired: a password is refused", r.status_code == 403, f"{r.status_code}")
         _flag(dbfile, "cad_password_retired", "off")

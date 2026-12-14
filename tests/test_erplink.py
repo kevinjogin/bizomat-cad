@@ -1,4 +1,4 @@
-"""CAD Automation inside BIZOMAT ERP, the engine's side (opensketch/erplink.py, tenancy.py; docs/ERP-MODULE.md).
+"""CAD Automation inside KEVOS® ERP, the engine's side (opensketch/erplink.py, tenancy.py; docs/ERP-MODULE.md).
 
 A stand-in ERP signs assertions with its own P-256 key, serves the public half at /company/api/id/jwks and answers the
 sync at /company/api/id/cad-sync. Covered: the assertion (signature, audience, time, method, path, body, once only);
@@ -214,7 +214,7 @@ def test_the_person_is_linked_or_made_from_the_erps_word(erp, client):
     assert alice["bizomat"] == "alice" and alice["role"] == "member" and not alice.get("hash")
     # the same person again: the same account
     assert call(client, erp, "state", {}, "alice", "co_a").json()["account"]["id"] == alice["id"]
-    # an existing account with that email, which BIZOMAT has not confirmed: refused, never taken over
+    # an existing account with that email, which KEVOS® has not confirmed: refused, never taken over
     accounts.create_member("bob@example.com", "Bob", "a-long-password-2") if hasattr(accounts, "create_member") else \
         accounts.accept_invite(accounts.create_invite("owner"), "bob@example.com", "Bob", "a-long-password-2")
     r = call(client, erp, "state", {}, "bob-sub", "co_a", email="bob@example.com", ev=False)
@@ -340,7 +340,7 @@ def test_a_stale_answer_counts_for_nothing(erp, client):
 
 
 def test_the_sync_needs_the_bizomat_client():
-    assert erplink.sync_once() == {"skipped": "no BIZOMAT client"}
+    assert erplink.sync_once() == {"skipped": "no KEVOS® client"}
 
 
 # ----------------------------------------------------------------------------- AI connections and limits
@@ -436,7 +436,7 @@ def test_the_old_pages_open_in_the_erp_only_while_it_says_so(erp, client):
 
 def test_a_visitor_on_the_product_page_or_the_documentation_goes_to_the_erp(erp, client):
     """Owner, 20 Nov 2026: no pages at bizomat.ai/cad. A visitor without a CAD Automation session opens the product page
-    and the documentation in BIZOMAT ERP, which signs them in, and an old link to a signed-in page goes to the same
+    and the documentation in KEVOS® ERP, which signs them in, and an old link to a signed-in page goes to the same
     section there, never through CAD Automation's own sign-in."""
     owner = accounts._users()["users"][0]
     site = erp.url.rsplit("/company", 1)[0]

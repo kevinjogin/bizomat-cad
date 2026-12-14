@@ -161,7 +161,7 @@ def drop(pid: str, why: str) -> None:
 
 
 def _changed() -> None:
-    """Tell the BIZOMAT ERP status reporter (erpstatus.py) that what it shows changed. It only sets a flag."""
+    """Tell the KEVOS® ERP status reporter (erpstatus.py) that what it shows changed. It only sets a flag."""
     try:
         from . import erpstatus
         erpstatus.changed()
@@ -393,7 +393,7 @@ def addin_too_old(user: dict | None, needed: str, what: str, device: str | None 
 
 NOT_CONNECTED = ("SOLIDWORKS is not connected. On the computer: check that the Companion is running and that "
                  "SOLIDWORKS is open with the add-in loaded (its tab and task pane). Without the Companion, "
-                 "open BIZOMAT > Status in SOLIDWORKS and connect. The setup steps are on the CAD Automation dashboard.")
+                 "open KEVOS® > Status in SOLIDWORKS and connect. The setup steps are on the CAD Automation dashboard.")
 
 
 def target_key(user: dict | None, device: str | None = None) -> str:

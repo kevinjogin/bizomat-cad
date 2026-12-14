@@ -344,9 +344,18 @@ namespace OpenSketch.Sw.Tests
             var word = BrandArt.Polygons(BrandArt.WordmarkPath);
             var b = BrandArt.Polygons(BrandArt.BPath);
             var bar = BrandArt.Polygons(BrandArt.BarPath);
-            Assert.Equal(3, b.Count);            // the B, its upper counter and the forward arrow cut out of it
-            Assert.Single(bar);                  // the forward arrow (teal)
-            Assert.True(word.Count > 8);         // B, I, Z, O and its counter, M, A and its bar, T
+            Assert.Equal(6, b.Count); // K strokes and registered mark
+            Assert.Empty(bar); // single-colour artwork
+            Assert.Equal(13, word.Count);
+            foreach (var poly in b)
+            {
+                Assert.True(poly.Length % 2 == 0 && poly.Length >= 6);
+                for (var i = 0; i < poly.Length; i += 2)
+                {
+                    Assert.InRange(poly[i], 0f, BrandArt.BWidth);
+                    Assert.InRange(poly[i + 1], 0f, BrandArt.Height);
+                }
+            }
             foreach (var poly in word)
             {
                 Assert.True(poly.Length % 2 == 0 && poly.Length >= 6);
@@ -356,7 +365,7 @@ namespace OpenSketch.Sw.Tests
                     Assert.InRange(poly[i + 1], 0f, BrandArt.Height);
                 }
             }
-            Assert.Equal(b[0], word[0]);         // the wordmark starts with the same B
+            Assert.Equal(0f, word[0][0]);
         }
 
         [Fact]
@@ -367,13 +376,13 @@ namespace OpenSketch.Sw.Tests
         }
 
         [Fact]
-        public void TheTabIsBizomatAndTheOldTabsGo()
+        public void TheTabIsKevosAndTheOldTabsGo()
         {
-            Assert.Equal("BIZOMAT", BrandArt.TabName);
-            Assert.Equal(new[] { "KEVOS", "CADOS", "BIZOMAT" }, BrandArt.TabsToReplace());
-            Assert.Equal("BIZOMAT CAD Automation", BrandArt.Product);
-            Assert.Equal("BIZOMAT Companion", BrandArt.Companion);
-            Assert.DoesNotContain("KEVOS", BrandArt.Package + BrandArt.Product + BrandArt.Companion);
+            Assert.Equal("KEVOS®", BrandArt.TabName);
+            Assert.Equal(new[] { "KEVOS", "CADOS", "BIZOMAT", "KEVOS®" }, BrandArt.TabsToReplace());
+            Assert.Equal("KEVOS® CAD Automation", BrandArt.Product);
+            Assert.Equal("KEVOS® Companion", BrandArt.Companion);
+            Assert.DoesNotContain("BIZOMAT", BrandArt.Package + BrandArt.Product + BrandArt.Companion);
         }
     }
 }

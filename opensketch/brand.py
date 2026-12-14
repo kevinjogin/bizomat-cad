@@ -1,5 +1,5 @@
-"""BIZOMAT CAD Automation: the names, links and shared page parts (head, header, footer, logo) every page uses, so the
-site reads as one product of the BIZOMAT platform. The look itself is in static/ui/bizomat-tokens.css (the platform's
+"""KEVOS® CAD Automation: the names, links and shared page parts (head, header, footer, logo) every page uses, so the
+site reads as one product of the KEVOS® platform. The look itself is in static/ui/bizomat-tokens.css (the platform's
 design tokens, generated from shared/brand/) and static/ui/cados.css (this app's components, mapped to those tokens).
 
 The product was called CADOS by KEVOS until November 2026. Internal names stay as they were for compatibility (the
@@ -7,8 +7,8 @@ Python package, OPENSKETCH_* settings, cookies, the add-in's COM ids and file na
 only what people read changed.
 
 Links to the platform are a setting, because its domain goes live separately: BIZOMAT_SITE_URL (default
-https://bizomat.ai). The BIZOMAT menu and the footers link back to the platform's Systems page (/systems/), where people
-find BIZOMAT ERP and every other system (owner, 14 Nov 2026).
+https://kevos.com). The KEVOS® menu and the footers link back to the platform's Systems page (/systems/), where people
+find KEVOS® ERP and every other system (owner, 14 Nov 2026).
 """
 
 from __future__ import annotations
@@ -19,25 +19,25 @@ from html import escape
 
 from . import bizomat_brand as bz
 
-PLATFORM = "BIZOMAT"
+PLATFORM = "KEVOS®"
 PRODUCT = "CAD Automation"
-FULL = "BIZOMAT CAD Automation"
+FULL = "KEVOS® CAD Automation"
 TAGLINE = "AI-powered CAD automation"
 HEADLINE = "Turn engineering intent into CAD."
-DESCRIPTION = ("BIZOMAT CAD Automation connects your AI assistant to SOLIDWORKS on your own computer. Create, change and "
+DESCRIPTION = ("KEVOS® CAD Automation connects your AI assistant to SOLIDWORKS on your own computer. Create, change and "
                "check native parts, assemblies and drawings in plain language.")
-# The BIZOMAT corporate language (owner, 8 Nov 2026; the website's src/config/platform.ts is its source). This product
+# The KEVOS® corporate language (owner, 8 Nov 2026; the website's src/config/platform.ts is its source). This product
 # keeps its own name, headline and description; the footer carries the parent brand's slogan and short description.
 SLOGAN = "Connecting Intelligence. Empowering Progress."
-CORPORATE = ("BIZOMAT connects intelligent technologies, software and practical automation to simplify work and advance "
+CORPORATE = ("KEVOS® connects intelligent technologies, software and practical automation to simplify work and advance "
              "business and industry.")
 
 
 def copyright_line() -> str:
-    """The copyright line every BIZOMAT site carries."""
+    """The copyright line every KEVOS® site carries."""
     return f"\u00a9 {time.gmtime().tm_year} {PLATFORM}. All rights reserved."
 # The code is in private GitHub repositories (the owner's decision, 7 Nov 2026): nothing public links there. Support is
-# the website's contact page; the installer and its checksum are published on bizomat.ai (/downloads/cad/, R2).
+# the website's contact page; the installer and its checksum are published on kevos.com (/downloads/cad/, R2).
 INSTALLER_NAME = "BIZOMAT-CAD-Automation-x64.msi"
 
 
@@ -48,12 +48,12 @@ def _url(name: str, default: str) -> str:
 
 
 def site_url() -> str:
-    """The BIZOMAT platform website (BIZOMAT_SITE_URL)."""
-    return _url("BIZOMAT_SITE_URL", "https://bizomat.ai")
+    """The KEVOS® platform website (BIZOMAT_SITE_URL)."""
+    return _url("BIZOMAT_SITE_URL", "https://kevos.com")
 
 
 def site_page(path: str) -> str:
-    """A page of the platform website, e.g. site_page("terms") -> https://bizomat.ai/terms/."""
+    """A page of the platform website, e.g. site_page("terms") -> https://kevos.com/terms/."""
     return site_url() + "/" + (path.strip("/") + "/" if path.strip("/") else "")
 
 
@@ -61,7 +61,7 @@ SYSTEMS_NAME = "Systems"
 
 
 def systems_url() -> str:
-    """The platform's Systems page (https://bizomat.ai/systems/): BIZOMAT ERP and every other system, the way back to
+    """The platform's Systems page (https://kevos.com/systems/): KEVOS® ERP and every other system, the way back to
     the rest of the platform from CAD Automation."""
     return site_page("systems")
 
@@ -72,32 +72,26 @@ def support_url() -> str:
 
 
 def checksum_url() -> str:
-    """The installer's published SHA-256 (https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256).
+    """The installer's published SHA-256 (https://kevos.com/downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256).
     Pages link /download/solidworks.sha256, which answers for the installer this server gives and else comes here."""
     return f"{site_url()}/downloads/cad/{INSTALLER_NAME}.sha256"
 
 
-def bizomat_svg(cls: str = "bz-wordmark", label: str = "BIZOMAT") -> str:
-    """The BIZOMAT logo drawn inline (no font needed): the mark (the B with its teal forward arrow on a navy tile), then
-    the wordmark (navy, the same arrow in its B). For light backgrounds; CSS can recolour the parts (.bz-tile,
-    .bz-word, .bz-bar)."""
-    aria = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
-    return (f'<svg class="{cls}" viewBox="{bz.LOCKUP_VIEWBOX}" {aria} focusable="false">'
-            f'<rect class="bz-tile" width="{bz.MARK_SIZE}" height="{bz.MARK_SIZE}" rx="{bz.MARK_RADIUS}" fill="{bz.NAVY}"/>'
-            f'<g transform="{bz.MARK_TRANSFORM}"><path fill="#ffffff" fill-rule="evenodd" d="{bz.B_PATH}"/>'
-            f'<path fill="{bz.TEAL_MARK}" d="{bz.ARROW_PATH}"/></g>'
-            f'<g transform="{bz.LOCKUP_WORD_TRANSFORM}"><path class="bz-word" fill="{bz.NAVY}" fill-rule="evenodd" d="{bz.WORDMARK_PATH}"/>'
-            f'<path class="bz-bar" fill="{bz.TEAL_MARK}" d="{bz.ARROW_PATH}"/></g></svg>')
+def bizomat_svg(cls: str = "bz-wordmark", label: str = "KEVOS®") -> str:
+    """Render the standalone wordmark. The square icon uses a separate viewBox."""
+    aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
+    return (f'<svg class="{cls}" viewBox="{bz.WORDMARK_VIEWBOX}" {aria} focusable="false">'
+            f'<path class="bz-word" fill="{bz.NAVY}" fill-rule="evenodd" d="{bz.WORDMARK_PATH}"/></svg>')
 
 
 def wordmark(href: str = "/") -> str:
-    """The BIZOMAT wordmark with the product label "CAD Automation". One link: the product home."""
+    """The KEVOS® wordmark with the product label "CAD Automation". One link: the product home."""
     return (f'<a class="wordmark" href="{href}" aria-label="{FULL}, home">{bizomat_svg(label="")}'
             f'<span class="product" aria-hidden="true">{PRODUCT}</span></a>')
 
 
 def head(title: str, description: str = DESCRIPTION, *, path: str = "/", index: bool = False, extra: str = "", base: str = "") -> str:
-    """<head> for every page: title ("<Page> | BIZOMAT CAD Automation"), description, sharing cards (absolute when the
+    """<head> for every page: title ("<Page> | KEVOS® CAD Automation"), description, sharing cards (absolute when the
     site address is known), icon, fonts and the design system. The canonical address is OPENSKETCH_PUBLIC_URL when it is
     set, so a page served on two host names (OPENSKETCH_ALIAS_HOSTS) names one of them to search engines."""
     base = (os.environ.get("OPENSKETCH_PUBLIC_URL", "").strip() or base or "").rstrip("/")
@@ -115,11 +109,11 @@ def head(title: str, description: str = DESCRIPTION, *, path: str = "/", index: 
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{FULL}: {escape(HEADLINE)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}">
 <meta name="twitter:image" content="{img}">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg?v=kevos2" type="image/svg+xml">
 <link rel="icon" href="/ui/icon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/ui/icon-180.png">
 <link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/ui/bizomat-tokens.css"><link rel="stylesheet" href="/ui/cados.css">{canon}{extra}</head>"""
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/ui/bizomat-tokens.css"><link rel="stylesheet" href="/ui/cados.css?v=kevos2">{canon}{extra}</head>"""
 
 
 _MENU_ICON = ('<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" '
@@ -133,8 +127,8 @@ APP_NAV = [("/dashboard", "Home", "home"), ("/assistant", "CAD Assistant", "assi
 
 
 def _ecosystem(here: str) -> list[tuple[str, str, bool]]:
-    """The BIZOMAT products: (address, name, is this one)."""
-    return [(site_url() + "/", "BIZOMAT platform", False), (systems_url(), SYSTEMS_NAME, False), (here, PRODUCT, True)]
+    """The KEVOS® products: (address, name, is this one)."""
+    return [(site_url() + "/", "KEVOS® platform", False), (systems_url(), SYSTEMS_NAME, False), (here, PRODUCT, True)]
 
 
 def _eco_menu(here: str) -> str:
@@ -146,8 +140,8 @@ def _eco_menu(here: str) -> str:
 
 def header(active: str = "", signed_in: bool = False, *, app: bool = False, user: str = "", sign_out: bool = True,
            admin: bool = False) -> str:
-    """The site header. Product pages: product links, the BIZOMAT menu, Sign in or Dashboard. App pages: the sections,
-    the BIZOMAT menu (the platform, Systems, CAD Automation), the person and Sign out."""
+    """The site header. Product pages: product links, the KEVOS® menu, Sign in or Dashboard. App pages: the sections,
+    the KEVOS® menu (the platform, Systems, CAD Automation), the person and Sign out."""
     def a(href, label, key=""):
         cur = ' aria-current="page"' if key and key == active else ""
         return f'<a href="{href}"{cur}>{label}</a>'
@@ -180,9 +174,9 @@ def legal_links() -> str:
 
 
 def app_footer() -> str:
-    """The app's short footer: CAD Automation within the BIZOMAT platform, and the legal pages."""
+    """The app's short footer: CAD Automation within the KEVOS® platform, and the legal pages."""
     return (f'<footer class="app-footer"><div class="container"><span>{FULL} \u00b7 {copyright_line()}</span>'
-            f'<nav aria-label="{PLATFORM}"><a href="{escape(site_url())}/" rel="noopener">bizomat.ai</a>'
+            f'<nav aria-label="{PLATFORM}"><a href="{escape(site_url())}/" rel="noopener">kevos.com</a>'
             f'<a href="{escape(systems_url())}" rel="noopener">{SYSTEMS_NAME}</a><a href="/docs">Documentation</a>'
             f'{legal_links()}<a href="{escape(support_url())}" rel="noopener">Support</a></nav></div></footer>')
 

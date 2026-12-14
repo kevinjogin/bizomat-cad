@@ -12,24 +12,24 @@ using Environment = System.Environment;
 namespace OpenSketch.Sw
 {
     /// <summary>
-    /// The BIZOMAT command group (a toolbar and a "BIZOMAT" tab on the CommandManager for parts, assemblies and
-    /// drawings): BIZOMAT panel, Status, Connect, Disconnect, Companion. Buttons call the add-in's public callbacks by
-    /// name (SwAddin.Os*), on SOLIDWORKS' own thread. Icons (the BIZOMAT mark, teal buttons) are drawn once into
+    /// The KEVOS® command group (a toolbar and a "KEVOS®" tab on the CommandManager for parts, assemblies and
+    /// drawings): KEVOS® panel, Status, Connect, Disconnect, Companion. Buttons call the add-in's public callbacks by
+    /// name (SwAddin.Os*), on SOLIDWORKS' own thread. Icons (the KEVOS® mark, teal buttons) are drawn once into
     /// %LOCALAPPDATA%\KEVOS\icons\&lt;version&gt; (the folder keeps its earlier name) in every size SOLIDWORKS asks for.
     /// </summary>
     public sealed class KevosUi
     {
         public const int GroupId = 0x4B45;   // "KE": stable, so SOLIDWORKS keeps the user's toolbar placement
-        public const string TabName = BrandArt.TabName;   // "BIZOMAT"; the old "KEVOS" and "CADOS" tabs are removed (BrandArt)
-        const string MarkGlyph = "B";        // drawn as the BIZOMAT mark, not as a letter
+        public const string TabName = BrandArt.TabName;   // "KEVOS®"; the old "KEVOS" and "CADOS" tabs are removed (BrandArt)
+        const string MarkGlyph = "B";        // drawn as the KEVOS® mark, not as a letter
         static readonly int[] Sizes = { 20, 32, 40, 64, 96, 128 };
         static readonly (string name, string tip, string glyph, string callback)[] Buttons =
         {
-            ("BIZOMAT panel", BrandArt.Product + ": status, prompts for your AI assistant, activity and help", MarkGlyph, "OsPanel"),
+            ("KEVOS® panel", BrandArt.Product + ": status, prompts for your AI assistant, activity and help", MarkGlyph, "OsPanel"),
             ("Status", "Connection details, the direct link and the log", "i", "OsWindow"),
             ("Connect", "Connect this SOLIDWORKS to CAD Automation now", "+", "OsConnect"),
             ("Disconnect", "Stop taking commands from your AI assistant", "\u2013", "OsDisconnect"),
-            (BrandArt.Companion, "Open the BIZOMAT Companion (pairing, pause, logs)", "C", "OsCompanion"),
+            (BrandArt.Companion, "Open the KEVOS® Companion (pairing, pause, logs)", "C", "OsCompanion"),
         };
         static readonly int[] DocTypes = { (int)swDocumentTypes_e.swDocPART, (int)swDocumentTypes_e.swDocASSEMBLY, (int)swDocumentTypes_e.swDocDRAWING };
 
@@ -132,7 +132,7 @@ namespace OpenSketch.Sw
             }
         }
 
-        /// <summary>The BIZOMAT mark in every size (the group's icon, and the task pane tab's).</summary>
+        /// <summary>The KEVOS® mark in every size (the group's icon, and the task pane tab's).</summary>
         public static string[] MainIcons() => Strips(true);
 
         /// <summary>One PNG strip per size: every button's icon side by side (or the group's own icon).</summary>
@@ -160,7 +160,7 @@ namespace OpenSketch.Sw
                                 BrandDraw.Mark(g, r);
                                 continue;
                             }
-                            using (var bg = new SolidBrush(BrandDraw.C(BrandArt.Teal)))   // BIZOMAT teal #0f766e (white on it: 5.5:1)
+                            using (var bg = new SolidBrush(BrandDraw.C(BrandArt.Teal)))   // KEVOS® teal #0f766e (white on it: 5.5:1)
                             using (var path2 = Rounded(r, s * 0.2f))
                                 g.FillPath(bg, path2);
                             using (var f = new Font("Segoe UI", s * 0.5f, FontStyle.Bold, GraphicsUnit.Pixel))

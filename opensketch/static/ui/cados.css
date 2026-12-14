@@ -1,23 +1,23 @@
-/* BIZOMAT CAD Automation: the components every page uses (tokens first, then components).
-   The values come from the BIZOMAT design tokens (/ui/bizomat-tokens.css: shared/brand/tokens.css, copied here by
+/* KEVOS® CAD Automation: the components every page uses (tokens first, then components).
+   The values come from the KEVOS® design tokens (/ui/bizomat-tokens.css: shared/brand/tokens.css, copied here by
    shared/brand/build.mjs and linked before this file). The value after each var() is the same token's light value, so a
    page still reads right if only this file loads. Served from this server only: no request to another site. Fonts:
    /fonts/fonts.css (Inter Tight, Inter) and the tokens file (Oxanium, for headings). */
 
 /* ------------------------------------------------------------------ tokens */
 :root {
-  /* BIZOMAT teal. --brand is the mark teal (the forward arrow in the logo) for marks; the deeper teal carries text and
+  /* KEVOS® teal. --brand is the mark teal (the forward arrow in the logo) for marks; the deeper teal carries text and
      buttons on white (5.5:1). */
-  --brand: var(--bz-teal-mark, #14b8a6);
-  --brand-600: var(--bz-teal, #0f766e);       /* buttons with white text */
-  --brand-700: var(--bz-teal-hover, #115e59); /* button hover */
-  --brand-text: var(--bz-teal, #0f766e);      /* links and labels on white */
-  --brand-tint: var(--bz-teal-soft, #e6f4f2);
+  --brand: var(--bz-teal-mark, #3162ff);
+  --brand-600: var(--bz-teal, #234ed8);       /* buttons with white text */
+  --brand-700: var(--bz-teal-hover, #002581); /* button hover */
+  --brand-text: var(--bz-teal, #234ed8);      /* links and labels on white */
+  --brand-tint: var(--bz-teal-soft, #edf2ff);
   --brand-line: #a9dcd5;
-  --navy: var(--bz-navy, #0a1f33);            /* the wordmark, dark panels */
+  --navy: var(--bz-navy, #002581);            /* the wordmark, dark panels */
   --focus-ring: rgba(15, 118, 110, .18);
 
-  /* surfaces and text (BIZOMAT paper and ink) */
+  /* surfaces and text (KEVOS® paper and ink) */
   --bg: var(--bz-surface, #ffffff);
   --bg-warm: var(--bz-paper, #f7f9fb);
   --bg-sunk: var(--bz-paper-2, #eef2f6);
@@ -46,7 +46,7 @@
   --fs-2xl: clamp(26px, 3vw, 34px); --fs-3xl: clamp(36px, 5vw, 58px);
   --lh-tight: 1.1; --lh-snug: 1.3; --lh-body: 1.6;
 
-  /* space, shape, depth, motion (BIZOMAT: 8 px buttons, 12 px cards, soft shadows) */
+  /* space, shape, depth, motion (KEVOS®: 8 px buttons, 12 px cards, soft shadows) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
   --r-sm: var(--bz-radius-sm, 6px); --r-md: var(--bz-radius, 8px); --r-lg: var(--bz-radius-lg, 12px); --r-pill: 999px;
   --sh-1: var(--bz-shadow-1, 0 1px 2px rgba(10, 31, 51, .05), 0 4px 16px rgba(10, 31, 51, .05));
@@ -94,18 +94,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-6) 0; }
 .small { font-size: var(--fs-sm); }
 
 /* ------------------------------------------------------------------ brand marks */
-/* The BIZOMAT logo (the mark, then the navy word with the teal forward arrow in its B) and the product name beside it. On a phone the two
+/* The KEVOS® logo (the mark, then the navy word with the teal forward arrow in its B) and the product name beside it. On a phone the two
    stack, so the header keeps room for its buttons. */
 .wordmark { display: inline-flex; align-items: center; gap: 12px; flex: none; color: var(--ink); text-decoration: none; }
 .wordmark:hover { text-decoration: none; }
-.wordmark svg.bz-wordmark { height: 30px; width: auto; }
+.wordmark svg.bz-wordmark { height: auto; width: clamp(118px, 12vw, 164px); aspect-ratio: 2048 / 265; }
 .wordmark .bz-word { fill: var(--navy); }
-.wordmark .bz-bar { fill: var(--bz-teal-mark, #14b8a6); }
+.wordmark .bz-bar { fill: var(--bz-teal-mark, #3162ff); }
 .wordmark .product { padding-left: 12px; border-left: 1px solid var(--line-2); font: 600 14px/1 var(--font-display);
   letter-spacing: .01em; color: var(--ink-2); white-space: nowrap; }
 @media (max-width: 560px) {
   .wordmark { flex-direction: column; align-items: flex-start; gap: 5px; }
-  .wordmark svg.bz-wordmark { height: 26px; }
+  .wordmark svg.bz-wordmark { width: 120px; height: auto; }
   .wordmark .product { padding-left: 0; border-left: 0; font-size: 11px; letter-spacing: .04em; color: var(--ink-3); }
 }
 
@@ -129,8 +129,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-6) 0; }
 .menu-panel a { padding: 10px 12px; border-radius: var(--r-sm); color: var(--ink); font-weight: 500; }
 .menu-panel a:hover { background: var(--bg-sunk); text-decoration: none; }
 .menu-panel .btn { margin-top: var(--s-2); }
-/* The wordmark with its product name, five links, the BIZOMAT menu and two buttons need about 1110 px: below that
-   the links and the BIZOMAT menu move into the menu button. */
+/* The wordmark with its product name, five links, the KEVOS® menu and two buttons need about 1110 px: below that
+   the links and the KEVOS® menu move into the menu button. */
 @media (max-width: 1160px) {
   .nav, .nav-end .hide-sm { display: none; }
   .menu { display: block; }
@@ -375,8 +375,8 @@ pre.code .c { color: #9aa8ba; }
 .cta-band h2 { color: #fff; }
 .cta-band p { margin-top: var(--s-3); max-width: 40em; }
 .cta-band .actions { display: flex; flex-wrap: wrap; gap: var(--s-3); flex: none; }
-.cta-band .btn-primary { background: var(--bz-teal-bright, #2dd4bf); color: var(--navy); }
-.cta-band .btn-primary:hover { background: #5eead4; }
+.cta-band .btn-primary { background: var(--bz-teal-bright, #92b4ff); color: var(--navy); }
+.cta-band .btn-primary:hover { background: #bed2ff; }
 .cta-band .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .28); box-shadow: none; }
 .cta-band .btn-secondary:hover { background: rgba(255, 255, 255, .08); }
 @media (max-width: 860px) { .cta-band { flex-direction: column; align-items: flex-start; padding: var(--s-6) var(--s-5); } }
@@ -530,7 +530,7 @@ td:first-child { color: var(--ink); font-weight: 500; }
 /* ------------------------------------------------------------------ motion */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
-/* ------------------------------------------------------------------ the app: header, BIZOMAT menu, footer */
+/* ------------------------------------------------------------------ the app: header, KEVOS® menu, footer */
 .app-header .nav { gap: 2px; }
 .app-header .nav a { font-size: 14px; padding: 6px 10px; }
 .app-header .nav a[aria-current="page"] { color: var(--ink); background: var(--bg-sunk); }
@@ -542,7 +542,7 @@ td:first-child { color: var(--ink); font-weight: 500; }
 .menu-eco > summary:hover, .menu-eco[open] > summary { background: var(--brand-tint); }
 .menu-eco .menu-panel { width: 220px; top: 40px; }
 .menu-eco .menu-panel a[aria-current] { color: var(--brand-text); }
-/* The app is a little wider than the product pages (1320 px), so its sections, the BIZOMAT menu and the person fit
+/* The app is a little wider than the product pages (1320 px), so its sections, the KEVOS® menu and the person fit
    in one row on a laptop; below 1300 px they move into the menu button. */
 .app-header .container, .app-page .container, .app-footer .container { max-width: 1320px; }
 .app-header .nav-user { max-width: 160px; }

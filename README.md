@@ -1,12 +1,12 @@
-# BIZOMAT – CAD
+# KEVOS® – CAD
 
-BIZOMAT CAD Automation: the SOLIDWORKS MCP server, the CAD automation engine, the BIZOMAT CAD add-in for SOLIDWORKS,
+KEVOS® CAD Automation: the SOLIDWORKS MCP server, the CAD automation engine, the KEVOS® CAD add-in for SOLIDWORKS,
 the Companion and the Windows installer. AI apps (Claude, ChatGPT and other MCP clients) call its `sw_` tools; the
 server checks each sketch and feature with its own CAD kernel and sends the work to SOLIDWORKS on the person's own
 computer, where the add-in builds native SOLIDWORKS features. It runs on the Fly.io app **`cados`** in Amsterdam (`ams`).
 
 Formerly CADOS by KEVOS; the code keeps OpenSketch as its internal name (the `opensketch` package, `OPENSKETCH_*`
-settings, the add-in's COM ids and file names). The BIZOMAT website and Project Management are in a separate
+settings, the add-in's COM ids and file names). The KEVOS® website and Project Management are in a separate
 repository, [`kevinjogin/bizomat-site`](https://github.com/kevinjogin/bizomat-site), on the Fly app `bizomat`. How the
 two work together: [docs/SITE-CAD-INTEGRATION.md](docs/SITE-CAD-INTEGRATION.md).
 
@@ -46,14 +46,14 @@ two work together: [docs/SITE-CAD-INTEGRATION.md](docs/SITE-CAD-INTEGRATION.md).
   (`opensketch/solver/`, JavaScript). Every feature is checked and its result predicted before SOLIDWORKS sees it.
 - **Device bridge** (`swbridge.py`, `devicebridge.py`): the link that paired Windows computers poll over outgoing HTTPS
   (`/v2/device/*`, signed both ways), with every command recorded in `bridge.sqlite`.
-- **Accounts and pages**: sign-in, Sign in with BIZOMAT, Google sign-in, invites, the owner's Admin page, the signed-in app (Home, CAD
+- **Accounts and pages**: sign-in, Sign in with KEVOS®, Google sign-in, invites, the owner's Admin page, the signed-in app (Home, CAD
   Assistant, SOLIDWORKS, Tools, History, Settings) and the public product pages under `/cad`.
-- **Status in BIZOMAT ERP** (`erpstatus.py`): each account's computers, recent jobs and AI assistants, reported to
-  BIZOMAT ERP in a background thread when the BIZOMAT client secret is set (only accounts whose email is proven).
-- **BIZOMAT CAD for Windows** (`solidworks/`): the SOLIDWORKS add-in (C#, .NET Framework 4.8, COM `ISwAddin`), the
+- **Status in KEVOS® ERP** (`erpstatus.py`): each account's computers, recent jobs and AI assistants, reported to
+  KEVOS® ERP in a background thread when the KEVOS® client secret is set (only accounts whose email is proven).
+- **KEVOS® CAD for Windows** (`solidworks/`): the SOLIDWORKS add-in (C#, .NET Framework 4.8, COM `ISwAddin`), the
   Companion tray app (`KEVOS.Companion.exe`) that holds the signed link and hands commands to the add-in over a
   local named pipe, and `OpenSketchSW.exe`.
-- **Windows installer** (`installer/`): one WiX 5 MSI, "BIZOMAT CAD Automation for SOLIDWORKS", that installs the
+- **Windows installer** (`installer/`): one WiX 5 MSI, "KEVOS® CAD Automation for SOLIDWORKS", that installs the
   add-in and the Companion; its build, development signing and release.
 
 ## 2. Architecture
@@ -69,7 +69,7 @@ AI app (Claude, ChatGPT, ...) --MCP over https--> /mcp  (bizomat.ai/cad, cados.f
                                                     ^
                      outgoing https long poll       |  signed commands and results
                                                     |
-  Windows computer: KEVOS Companion (tray, paired) --named pipe--> BIZOMAT CAD add-in inside SOLIDWORKS
+  Windows computer: KEVOS Companion (tray, paired) --named pipe--> KEVOS® CAD add-in inside SOLIDWORKS
 ```
 
 - **One process, supervised.** The image's CMD is `python -m opensketch --host :: --port 8080 --no-browser
@@ -116,7 +116,7 @@ In short (the full contract, with a change checklist: [docs/SITE-CAD-INTEGRATION
 | --- | --- |
 | `opensketch/` | The server: `server.py` (app, routes), `mcp_server.py`, `sw_tools.py`, `sw_selftest.py` (MCP), `swbridge.py`, `devicebridge.py` (computers), `auth.py`, `accounts.py`, `oauth.py`, `mcpauth.py` (sign-in), `canonical.py` (the `/cad` prefix), `site.py`, `app_pages.py`, `brand.py` (pages), the kernel modules, `features/`, `solver/`, `cadworker.py`, `supervisor.py`, `persist.py`, `store.py`, `static/` |
 | `tests/` | Python tests (`pytest`), including the stand-in Companion `bridge_fakes.py` and the slow end-to-end tests |
-| `solidworks/` | BIZOMAT CAD for Windows: `src/Addin` (the SOLIDWORKS add-in), `src/Companion`, `src/App` (`OpenSketchSW.exe`), `src/Core`, `src/Shared`; `tests/`; `package/` (manual package, launcher macro); `build.sh`; `Directory.Build.props` (the version) |
+| `solidworks/` | KEVOS® CAD for Windows: `src/Addin` (the SOLIDWORKS add-in), `src/Companion`, `src/App` (`OpenSketchSW.exe`), `src/Core`, `src/Shared`; `tests/`; `package/` (manual package, launcher macro); `build.sh`; `Directory.Build.props` (the version) |
 | `installer/` | The MSI: `KEVOS-Bridge.wxs` (WiX 5), `build.ps1`, `sign-development.ps1`, `signing/` (the public development certificate and its notes) |
 | `backups/installer/` | Released installers kept as they were: `original/2026-11-07` (0.13.0, the released MSI) and `development-signed/`. Never overwritten |
 | `docs/` | The feature format, the bridge protocol, add-in architecture, install, build, signing, security, versions, release notes, test report, troubleshooting; the integration contract; the earlier README |
@@ -138,7 +138,7 @@ In short (the full contract, with a change checklist: [docs/SITE-CAD-INTEGRATION
   Windows SDK for signing.
 - **Docker** for the production image; `flyctl` for deploys and operations.
 - **On each user's computer:** Windows x64 and SOLIDWORKS (built against the 2022 interop).
-- **External services:** Fly.io (hosting), BIZOMAT sign-in and BIZOMAT ERP's CAD status on bizomat.ai (optional), Google sign-in (optional), Cloudflare R2 for public installer downloads
+- **External services:** Fly.io (hosting), KEVOS® sign-in and KEVOS® ERP's CAD status on bizomat.ai (optional), Google sign-in (optional), Cloudflare R2 for public installer downloads
   (`bizomat-downloads`, published from the laptop), Cloudflare DNS for the old hosts.
 
 ## 6. Local setup
@@ -182,7 +182,7 @@ shows names only).
 | `OPENSKETCH_REQUIRE_SIGNIN` | Treat the server as public (setup page first) even without a public address |
 | `OPENSKETCH_ACCESS_CODE` | Optional early access code (secret) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google sign-in (secret; callback `https://bizomat.ai/cad/auth/google/callback`) |
-| `BIZOMAT_ID_CLIENT_SECRET` | Optional Sign in with BIZOMAT and the status report to BIZOMAT ERP (secret, at least 32 characters; its SHA-256 is in the BIZOMAT side's `BIZOMAT_ID_CLIENTS`; callback `https://bizomat.ai/cad/auth/bizomat/callback`; the owner's steps: [docs/SITE-CAD-INTEGRATION.md](docs/SITE-CAD-INTEGRATION.md), section 8). `BIZOMAT_ID_CLIENT_ID` (default `cad`) and `BIZOMAT_ID_URL` (default `https://bizomat.ai/company`) are for a test server |
+| `BIZOMAT_ID_CLIENT_SECRET` | Optional Sign in with KEVOS® and the status report to KEVOS® ERP (secret, at least 32 characters; its SHA-256 is in the KEVOS® side's `BIZOMAT_ID_CLIENTS`; callback `https://bizomat.ai/cad/auth/bizomat/callback`; the owner's steps: [docs/SITE-CAD-INTEGRATION.md](docs/SITE-CAD-INTEGRATION.md), section 8). `BIZOMAT_ID_CLIENT_ID` (default `cad`) and `BIZOMAT_ID_URL` (default `https://bizomat.ai/company`) are for a test server |
 | `OPENSKETCH_KEY_SECRET` | Optional key for the secrets the server stores (secret; else a random key in the data folder) |
 | `OPENSKETCH_MCP_TOKEN`, `OPENSKETCH_PASSWORD` | Legacy: the seed of an old owner's private address. No server password is used |
 | `OPENSKETCH_INSTALLER_URL`, `OPENSKETCH_ADDIN_URL`, `OPENSKETCH_SW_ZIP` | Where the installer, the add-in update and the manual package come from |
@@ -262,7 +262,7 @@ other branch, tag or schedule deploys, and Fly never builds or deploys anything 
    minutes, the Machine runs the pushed image digest, MCP answers 401 with a Bearer challenge, the OAuth metadata
    answers. If one fails, it **deploys the recorded image again** (automatic rollback) and the run fails;
 6. checks through bizomat.ai (the app's page, the installer download behind sign-in, the OAuth metadata of `/cad/mcp`)
-   and Sign in with BIZOMAT; a failure there fails the run without a rollback (the website may be the cause);
+   and Sign in with KEVOS®; a failure there fails the run without a rollback (the website may be the cause);
 7. reports any release it did not make (Fly building by itself).
 
 One deploy at a time (concurrency `deploy-cados`): a running deploy always finishes, and of the runs waiting behind it
@@ -295,7 +295,7 @@ on a Cloudflare domain. Neither touches `bizomat`.
   KEVOS Bridge installs.
 - **Signing:** with the repository secrets `KEVOS_SIGN_PFX_BASE64` and `KEVOS_SIGN_PASSWORD` the MSI and the three
   own binaries are signed in CI; without them it is unsigned. Development signing runs on the Windows development
-  computer with a self-signed `CN=BIZOMAT Development` certificate from its certificate store
+  computer with a self-signed `CN=KEVOS® Development` certificate from its certificate store
   (`installer/sign-development.ps1`, [docs/BIZOMAT-DEV-SIGNING.md](docs/BIZOMAT-DEV-SIGNING.md)). Only the public
   certificate (`installer/signing/BIZOMAT-Development.cer`) is in the repository.
 - **Releases:** a push to `main` that changes `solidworks/`, `installer/` or the workflow publishes a new version once,

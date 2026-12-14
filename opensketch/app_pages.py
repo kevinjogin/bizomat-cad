@@ -1,4 +1,4 @@
-"""The signed-in BIZOMAT CAD Automation app: Home, CAD Assistant, SOLIDWORKS, Tools, History and Settings (brand.APP_NAV).
+"""The signed-in KEVOS® CAD Automation app: Home, CAD Assistant, SOLIDWORKS, Tools, History and Settings (brand.APP_NAV).
 
 Server-rendered shells on the shared design system (brand.py, static/ui/cados.css); one script, static/ui/app.js,
 fills them from the same API the earlier single dashboard used (/api/solidworks, /api/devices, /api/sw/key,
@@ -116,7 +116,7 @@ and runs the work on your computer. It runs no AI of its own.</p></div></div>
 <button type="button" role="tab" id="t-chatgpt" aria-selected="false" aria-controls="p-chatgpt" tabindex="-1">ChatGPT</button>
 <button type="button" role="tab" id="t-other" aria-selected="false" aria-controls="p-other" tabindex="-1">Other assistants</button></div>
 <div class="tab-panel small" role="tabpanel" id="p-claude" aria-labelledby="t-claude" style="margin-top:var(--s-3)"><ol>
-<li>Open Settings &gt; Connectors and choose <b>Add custom connector</b>.</li><li>Name it BIZOMAT CAD Automation and paste the connector address.</li>
+<li>Open Settings &gt; Connectors and choose <b>Add custom connector</b>.</li><li>Name it KEVOS® CAD Automation and paste the connector address.</li>
 <li>Choose Connect, sign in and choose <b>Allow</b>.</li></ol></div>
 <div class="tab-panel small" role="tabpanel" id="p-chatgpt" aria-labelledby="t-chatgpt" hidden style="margin-top:var(--s-3)"><ol>
 <li>Where your plan allows custom connectors, add a new connector.</li><li>Paste the connector address.</li>
@@ -273,9 +273,9 @@ below, so they choose it from the start.</p></div>
 <section class="panel" aria-labelledby="signup-h"><div class="panel-head"><h2 id="signup-h">Sign-up</h2></div><div class="panel-body">
 <label class="small" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="open-signup">
 Anyone with the address can create an account (off: only people you add or invite)</label></div></section>
-<section class="panel" aria-labelledby="erp-h"><div class="panel-head"><h2 id="erp-h">BIZOMAT ERP</h2>
-<p>Each person's computers, recent jobs and AI assistants are reported to BIZOMAT ERP, which shows them under their
-company. Only people whose email is confirmed are reported: you, and people who signed in with BIZOMAT or Google.</p></div>
+<section class="panel" aria-labelledby="erp-h"><div class="panel-head"><h2 id="erp-h">KEVOS® ERP</h2>
+<p>Each person's computers, recent jobs and AI assistants are reported to KEVOS® ERP, which shows them under their
+company. Only people whose email is confirmed are reported: you, and people who signed in with KEVOS® or Google.</p></div>
 <div class="panel-body"><p id="erp-state" role="status">Checking.</p><p class="small muted" id="erp-ok"></p>
 <p class="small muted" id="erp-err"></p></div></section>
 </div>"""

@@ -134,7 +134,7 @@ namespace OpenSketch.Sw.Bridge
     }
 
     /// <summary>
-    /// The BIZOMAT Companion's core (KEVOS.Companion.exe): holds the computer's registration, keeps the signed long poll to the gateway alive
+    /// The KEVOS® Companion's core (KEVOS.Companion.exe): holds the computer's registration, keeps the signed long poll to the gateway alive
     /// (heartbeat, backoff, reconnect), accepts SOLIDWORKS add-ins on the local pipe, and moves each command from the
     /// gateway to the right SOLIDWORKS and its acknowledgment, progress and result back. Every command is checked
     /// here before it reaches SOLIDWORKS: the gateway's signature (key pinned at pairing), that it is for this
@@ -575,7 +575,7 @@ namespace OpenSketch.Sw.Bridge
                                 "os", o.OsName, "installations", o.Installations(), "instances", inst, "paused", Paused, "inflight", infl);
             var r = c.PostJson("/v2/device/hello", hello, 30, stop);
             if (r.Status == 401) throw new UnauthorizedAccessException(r.ErrorCode + ": " + r.ErrorMessage);
-            if (r.Status == 426) throw new IOException("This BIZOMAT Companion is too old for the server: update " + BrandArt.Package + ".");
+            if (r.Status == 426) throw new IOException("This KEVOS® Companion is too old for the server: update " + BrandArt.Package + ".");
             if (r.Status != 200) throw new IOException("hello: HTTP " + r.Status + " " + r.ErrorMessage);
             var kids = J.Strs(J.Obj(r.Json, "keys"), "command_kids") ?? new List<string>();
             if (!kids.Contains(gatewayKid))

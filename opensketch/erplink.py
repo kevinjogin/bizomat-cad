@@ -1,15 +1,15 @@
-"""CAD Automation inside BIZOMAT ERP: the engine's side (owner's brief and approved audit of 19 Nov 2026;
+"""CAD Automation inside KEVOS® ERP: the engine's side (owner's brief and approved audit of 19 Nov 2026;
 docs/ERP-MODULE.md). The screens, accounts, computers, history and exports move into the ERP; the engine (the AI
 connector, the computers' gateway, the geometry checks) and SOLIDWORKS stay where they are.
 
 Two directions, no new secret:
   - The ERP calls /api/erp/v1/* here, server to server, with `Authorization: BIZOMAT-ERP <assertion>`: an ES256 JWS
     signed by the ERP's key (its public half at <provider>/api/id/jwks), valid one minute, used once, bound to the
-    request's method, path and body, naming the person (their BIZOMAT id, email, name), the company and what they may
+    request's method, path and body, naming the person (their KEVOS® id, email, name), the company and what they may
     do there (the ERP's central permissions) and the company's fair-use limits.
   - A thread here posts this server's accounts, usage by company, finished runs and checksums to the ERP once a
-    minute (<provider>/api/id/cad-sync, this server's BIZOMAT client credentials, as erpstatus.py), and keeps the
-    answer in erp_link.json: each account's BIZOMAT account and the companies where it works in the ERP (with whether
+    minute (<provider>/api/id/cad-sync, this server's KEVOS® client credentials, as erpstatus.py), and keeps the
+    answer in erp_link.json: each account's KEVOS® account and the companies where it works in the ERP (with whether
     its role there may send work and download files), the company its earlier computers, commands and AI connections
     belong to, each company's limits, whether the old pages open in the ERP (flag cad_redirect) and whether password
     sign-in is retired (flag cad_password_retired). Nothing here acts for an account the ERP did not name.
@@ -143,7 +143,7 @@ def may_export(account_id: str | None, company: str | None) -> bool:
 
 def password_retired() -> bool:
     """Password sign-in is retired (the ERP's flag cad_password_retired, which acts only once every account here is
-    linked to a BIZOMAT account). A stale answer counts for nothing: the server then works as before."""
+    linked to a KEVOS® account). A stale answer counts for nothing: the server then works as before."""
     return bool(state().get("passwordRetired")) and fresh()
 
 
@@ -185,7 +185,7 @@ def company_for_connection(account_id: str | None, grant: dict | None) -> str | 
             from . import mcpauth
             mcpauth.set_grant_company(grant["id"], d, only_if_unset=True)
         return d
-    raise ErpError(403, "COMPANY_REQUIRED", "CAD Automation now works inside BIZOMAT ERP, by company. Disconnect this AI assistant, "
+    raise ErpError(403, "COMPANY_REQUIRED", "CAD Automation now works inside KEVOS® ERP, by company. Disconnect this AI assistant, "
                                             "connect it again and choose the company it works in.")
 
 
@@ -193,12 +193,12 @@ def read_only_error(account_id: str | None, company: str | None) -> "ErpError":
     """Refused: the person's role is read only in the company (or in every company where they are inside the ERP)."""
     names = [c.get("name") or "your company" for c in companies_of(account_id) if not company or c.get("id") == company]
     where = names[0] if len(names) == 1 else "your companies"
-    return ErpError(403, "READ_ONLY", f"Your role in {where} is read only: you can see CAD Automation's work in BIZOMAT ERP, "
+    return ErpError(403, "READ_ONLY", f"Your role in {where} is read only: you can see CAD Automation's work in KEVOS® ERP, "
                                       "but not send work to SOLIDWORKS. Ask an administrator of the company for another role.")
 
 
 def erp_url(path: str = "/erp") -> str:
-    """An address in BIZOMAT ERP, on the sign-in provider's own site (https://bizomat.ai/company -> https://bizomat.ai)."""
+    """An address in KEVOS® ERP, on the sign-in provider's own site (https://bizomat.ai/company -> https://bizomat.ai)."""
     from . import bizomat_id
     u = urlsplit(bizomat_id.provider())
     return f"{u.scheme}://{u.netloc}{path}"
@@ -252,7 +252,7 @@ def verify(authz: str, method: str, path: str, body: bytes) -> dict:
     """The claims of a valid assertion for this exact request, used once; ErpError otherwise."""
     from . import devicebridge
     if not authz.startswith("BIZOMAT-ERP "):
-        raise ErpError(401, "NO_ASSERTION", "BIZOMAT ERP's assertion is missing.")
+        raise ErpError(401, "NO_ASSERTION", "KEVOS® ERP's assertion is missing.")
     token = authz[12:].strip()
     try:
         header, _, _, _ = devicebridge.jws_parts(token)
@@ -560,7 +560,7 @@ async def api_remove(request: Request, ctx: Ctx, data: dict):
     r = _device(ctx, data.get("device"))
     _need(ctx.may_operate(r["owner"]) or ctx.perm.get("delete"), "FORBIDDEN", "Your role cannot remove this computer.")
     owner = accounts.get_any(r["owner"]) or {"id": r["owner"]}
-    devicebridge.revoke_device(owner, r["id"], "This computer was removed from CAD Automation in BIZOMAT ERP.")
+    devicebridge.revoke_device(owner, r["id"], "This computer was removed from CAD Automation in KEVOS® ERP.")
     people = {u["id"]: u for u in _accounts_raw()}
     return {"name": r["name"], "owner": (people.get(r["owner"]) or {}).get("bizomat")}
 
@@ -650,12 +650,12 @@ async def api_export_file(export_id: str, request: Request):
 
 @router.get("/installer/file")
 async def api_installer_file(request: Request):
-    """The installer, for BIZOMAT ERP to hand to a person of the company (step 1 of the setup in the ERP)."""
+    """The installer, for KEVOS® ERP to hand to a person of the company (step 1 of the setup in the ERP)."""
     from . import server
     try:
         await _ctx(request)
         p = server.local_installer()
-        _need(p is not None, "NOT_FOUND", "The installer is not on this server yet. Ask BIZOMAT support.", 404)
+        _need(p is not None, "NOT_FOUND", "The installer is not on this server yet. Ask KEVOS® support.", 404)
         sha = await asyncio.to_thread(server._installer_sha256, p)
         return FileResponse(p, media_type="application/x-msi", filename=p.name,
                             headers={"X-Sha256": sha, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
@@ -741,7 +741,7 @@ async def api_assembly_read(request: Request, ctx: Ctx, data: dict):
     user, company, limits = ctx.user, ctx.company, ctx.limits
 
     async def run():
-        token = mcp_server._mcp_grant.set({"id": "erp", "name": "BIZOMAT ERP"})
+        token = mcp_server._mcp_grant.set({"id": "erp", "name": "KEVOS® ERP"})
         try:
             with tenancy.use(company, limits):
                 await devicebridge.call(user, device, "read", {"sketches": False}, timeout=120, tool="sw_get_document", command_id=cid)
@@ -922,7 +922,7 @@ def sync_once(http: httpx.Client | None = None) -> dict:
     from . import bizomat_id, erpstatus
     creds = bizomat_id.client()
     if not creds:
-        return {"skipped": "no BIZOMAT client"}
+        return {"skipped": "no KEVOS® client"}
     body = build()
     runs = body["runs"]
     payload = dict(body, runs=[{k: v for k, v in r.items() if k != "_updated"} for r in runs])

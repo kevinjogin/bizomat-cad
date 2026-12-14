@@ -8,7 +8,7 @@ using SolidWorks.Interop.sldworks;
 
 namespace OpenSketch.Sw
 {
-    /// <summary>The BIZOMAT CAD Automation status window: the Companion link and this computer's registration, the confirmation setting, the
+    /// <summary>The KEVOS® CAD Automation status window: the Companion link and this computer's registration, the confirmation setting, the
     /// optional direct link (address and key), Connect / Disconnect, and what is happening.</summary>
     public sealed class ConnectForm : Form
     {
@@ -26,7 +26,7 @@ namespace OpenSketch.Sw
         public ConnectForm(Host host)
         {
             this.host = host;
-            Text = "BIZOMAT CAD Automation: status";
+            Text = "KEVOS® CAD Automation: status";
             Font = new Font("Segoe UI", 9f);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -160,11 +160,11 @@ namespace OpenSketch.Sw
         {
             var c = host.CompanionState;
             string companion;
-            if (!host.PipeConnected) companion = "BIZOMAT Companion: " + host.PipeState;
+            if (!host.PipeConnected) companion = "KEVOS® Companion: " + host.PipeState;
             else
             {
                 var device = J.Str(c, "device_name");
-                companion = device == null ? "BIZOMAT Companion connected; this computer is not registered yet (open the Companion to pair it)"
+                companion = device == null ? "KEVOS® Companion connected; this computer is not registered yet (open the Companion to pair it)"
                     : $"Computer {device}: {J.Str(c, "cloud") ?? "connecting"}" + (J.Bool(c, "paused") ? " (paused)" : "") + $"; {host.CompanionCommands} commands run";
             }
             status.Text = companion + "\r\nDirect link: " + host.State;

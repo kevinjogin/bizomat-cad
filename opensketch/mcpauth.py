@@ -149,7 +149,7 @@ def issuer_for(resource: str, headers: dict) -> str:
 
 # The MCP endpoint's addresses (mcp_server.PATHS): /mcp, and /solidworks/mcp, a second address early connectors
 # used. Both are the same server, so a token from either works on both.
-RESOURCES = {"/mcp": "BIZOMAT CAD Automation", "/solidworks/mcp": "BIZOMAT CAD Automation"}
+RESOURCES = {"/mcp": "KEVOS® CAD Automation", "/solidworks/mcp": "KEVOS® CAD Automation"}
 
 
 def resource_url(headers: dict, path: str = "/mcp") -> str:
@@ -613,7 +613,7 @@ def token(form: dict, basic: str = "", scope=None) -> dict:
                 d["grants"].pop(k, None)
             d["grants"][gid] = {"user": c["user"], "client_id": cid, "name": rec["name"], "host": host,
                                 "resource": c["resource"], "created": now, "last_used": now}
-            # Inside BIZOMAT ERP an AI connection works in one company, chosen on the consent page (erplink.py).
+            # Inside KEVOS® ERP an AI connection works in one company, chosen on the consent page (erplink.py).
             if c.get("company"):
                 d["grants"][gid]["company"] = c["company"]
             out = _new_tokens(d, gid)
@@ -730,7 +730,7 @@ def drop_user(user_id: str) -> None:
         _save(d)
 
 
-# ----------------------------------------------------------------------------- BIZOMAT ERP (erplink.py)
+# ----------------------------------------------------------------------------- KEVOS® ERP (erplink.py)
 
 def grants_where(pred) -> list[dict]:
     """Connections matching pred(grant): {id, user, name, host, created, last_used, company}, newest use first."""
