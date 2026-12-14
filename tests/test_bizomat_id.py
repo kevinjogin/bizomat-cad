@@ -37,7 +37,7 @@ def _on(monkeypatch, info=None):
 def _round(c, invite="", nxt=""):
     q = "&".join(x for x in (f"invite={invite}" if invite else "", f"next={nxt}" if nxt else "") if x)
     r = c.get("/auth/bizomat" + ("?" + q if q else ""), follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("https://bizomat.ai/company/authorize?")
+    assert r.status_code == 303 and r.headers["location"].startswith("https://kevos.com/company/authorize?")
     state = parse_qs(urlparse(r.headers["location"]).query)["state"][0]
     return c.get(f"/auth/bizomat/callback?state={state}&code=good-code", follow_redirects=False)
 
@@ -68,7 +68,7 @@ def test_start_sends_the_browser_to_bizomat_with_pkce(monkeypatch):
     r = c.get("/auth/bizomat?next=/history", follow_redirects=False)
     assert r.status_code == 303
     url = urlparse(r.headers["location"])
-    assert (url.scheme, url.netloc, url.path) == ("https", "bizomat.ai", "/company/authorize")
+    assert (url.scheme, url.netloc, url.path) == ("https", "kevos.com", "/company/authorize")
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
     assert q["client_id"] == "cad" and q["redirect_uri"] == "http://testserver/auth/bizomat/callback"
     assert q["code_challenge_method"] == "S256"
@@ -195,7 +195,7 @@ def test_the_code_is_swapped_with_the_client_secret_and_the_verifier(monkeypatch
     import asyncio
     info = asyncio.run(bizomat_id.exchange("the-code", "https://bizomat.ai/cad/auth/bizomat/callback", "the-state"))
     assert info == {"sub": "u-1", "email": "a@example.com", "email_verified": True, "name": "A"}  # companies not kept
-    assert [str(r.url) for r in seen] == ["https://bizomat.ai/company/api/id/token", "https://bizomat.ai/company/api/id/userinfo"]
+    assert [str(r.url) for r in seen] == ["https://kevos.com/company/api/id/token", "https://kevos.com/company/api/id/userinfo"]
     # a wrong verifier, a refused token and a refused account read each give a plain reason
     with pytest.raises(ValueError, match="did not accept"):
         asyncio.run(bizomat_id.exchange("the-code", "https://bizomat.ai/cad/auth/bizomat/callback", "another-state"))

@@ -364,7 +364,7 @@ SOLIDWORKS files are saved on your computer.</li></ul>
 <p>These pages load nothing from other sites: the fonts and pictures come from this service, so opening them tells no one
 else that you visited.</p></section>
 <section id="bizomat"><h2>Sign in with KEVOS®</h2>
-<p>If you choose Continue with KEVOS®, you sign in on bizomat.ai with your KEVOS® account and confirm that CAD Automation
+<p>If you choose Continue with KEVOS®, you sign in on kevos.com with your KEVOS® account and confirm that CAD Automation
 may use it. KEVOS® then tells this service your KEVOS® account ID, your name, your email address, whether that address
 is confirmed, and the KEVOS® companies you belong to.</p>
 <p>This service uses it only to sign you in and to link the sign-in to your account. It keeps the KEVOS® account ID with

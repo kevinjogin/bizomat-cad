@@ -117,8 +117,8 @@ def test_home_page_and_its_api(app):
     assert home.status_code == 200 and "Turn engineering intent into CAD." in home.text and "/api/solidworks" not in home.text
     for path in ("/overview", "/docs", "/privacy"):
         page = anon.get(path)
-        assert page.status_code == 200 and "KEVOS® CAD Automation" in page.text and "https://bizomat.ai/" in page.text, path
-        assert "https://bizomat.ai/terms/" in page.text and "https://bizomat.ai/disclaimer/" in page.text, path
+        assert page.status_code == 200 and "KEVOS® CAD Automation" in page.text and "https://kevos.com/" in page.text, path
+        assert "https://kevos.com/terms/" in page.text and "https://kevos.com/disclaimer/" in page.text, path
         assert "OpenSketch" not in page.text, path
     login = anon.get("/login").text
     assert "Turn engineering intent into CAD." in login and "KEVOS®" in login and "CAD Automation" in login

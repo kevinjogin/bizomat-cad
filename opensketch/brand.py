@@ -7,7 +7,7 @@ Python package, OPENSKETCH_* settings, cookies, the add-in's COM ids and file na
 only what people read changed.
 
 Links to the platform are a setting, because its domain goes live separately: BIZOMAT_SITE_URL (default
-https://bizomat.ai). The KEVOS® menu and the footers link back to the platform's Systems page (/systems/), where people
+https://kevos.com). The KEVOS® menu and the footers link back to the platform's Systems page (/systems/), where people
 find KEVOS® ERP and every other system (owner, 14 Nov 2026).
 """
 
@@ -37,7 +37,7 @@ def copyright_line() -> str:
     """The copyright line every KEVOS® site carries."""
     return f"\u00a9 {time.gmtime().tm_year} {PLATFORM}. All rights reserved."
 # The code is in private GitHub repositories (the owner's decision, 7 Nov 2026): nothing public links there. Support is
-# the website's contact page; the installer and its checksum are published on bizomat.ai (/downloads/cad/, R2).
+# the website's contact page; the installer and its checksum are published on kevos.com (/downloads/cad/, R2).
 INSTALLER_NAME = "BIZOMAT-CAD-Automation-x64.msi"
 
 
@@ -49,11 +49,11 @@ def _url(name: str, default: str) -> str:
 
 def site_url() -> str:
     """The KEVOS® platform website (BIZOMAT_SITE_URL)."""
-    return _url("BIZOMAT_SITE_URL", "https://bizomat.ai")
+    return _url("BIZOMAT_SITE_URL", "https://kevos.com")
 
 
 def site_page(path: str) -> str:
-    """A page of the platform website, e.g. site_page("terms") -> https://bizomat.ai/terms/."""
+    """A page of the platform website, e.g. site_page("terms") -> https://kevos.com/terms/."""
     return site_url() + "/" + (path.strip("/") + "/" if path.strip("/") else "")
 
 
@@ -61,7 +61,7 @@ SYSTEMS_NAME = "Systems"
 
 
 def systems_url() -> str:
-    """The platform's Systems page (https://bizomat.ai/systems/): KEVOS® ERP and every other system, the way back to
+    """The platform's Systems page (https://kevos.com/systems/): KEVOS® ERP and every other system, the way back to
     the rest of the platform from CAD Automation."""
     return site_page("systems")
 
@@ -72,22 +72,16 @@ def support_url() -> str:
 
 
 def checksum_url() -> str:
-    """The installer's published SHA-256 (https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256).
+    """The installer's published SHA-256 (https://kevos.com/downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256).
     Pages link /download/solidworks.sha256, which answers for the installer this server gives and else comes here."""
     return f"{site_url()}/downloads/cad/{INSTALLER_NAME}.sha256"
 
 
 def bizomat_svg(cls: str = "bz-wordmark", label: str = "KEVOS®") -> str:
-    """The KEVOS® logo drawn inline (no font needed): the mark (the B with its teal forward arrow on a navy tile), then
-    the wordmark (navy, the same arrow in its B). For light backgrounds; CSS can recolour the parts (.bz-tile,
-    .bz-word, .bz-bar)."""
-    aria = f'role="img" aria-label="{label}"' if label else 'aria-hidden="true"'
-    return (f'<svg class="{cls}" viewBox="{bz.LOCKUP_VIEWBOX}" {aria} focusable="false">'
-            f'<rect class="bz-tile" width="{bz.MARK_SIZE}" height="{bz.MARK_SIZE}" rx="{bz.MARK_RADIUS}" fill="{bz.NAVY}"/>'
-            f'<g transform="{bz.MARK_TRANSFORM}"><path fill="#ffffff" fill-rule="evenodd" d="{bz.B_PATH}"/>'
-            f'<path fill="{bz.TEAL_MARK}" d="{bz.ARROW_PATH}"/></g>'
-            f'<g transform="{bz.LOCKUP_WORD_TRANSFORM}"><path class="bz-word" fill="{bz.NAVY}" fill-rule="evenodd" d="{bz.WORDMARK_PATH}"/>'
-            f'<path class="bz-bar" fill="{bz.TEAL_MARK}" d="{bz.ARROW_PATH}"/></g></svg>')
+    """Render the standalone wordmark. The square icon uses a separate viewBox."""
+    aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
+    return (f'<svg class="{cls}" viewBox="{bz.WORDMARK_VIEWBOX}" {aria} focusable="false">'
+            f'<path class="bz-word" fill="{bz.NAVY}" fill-rule="evenodd" d="{bz.WORDMARK_PATH}"/></svg>')
 
 
 def wordmark(href: str = "/") -> str:
@@ -115,11 +109,11 @@ def head(title: str, description: str = DESCRIPTION, *, path: str = "/", index: 
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{FULL}: {escape(HEADLINE)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}">
 <meta name="twitter:image" content="{img}">
-<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon.svg?v=kevos2" type="image/svg+xml">
 <link rel="icon" href="/ui/icon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/ui/icon-180.png">
 <link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/oxanium-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/ui/bizomat-tokens.css"><link rel="stylesheet" href="/ui/cados.css">{canon}{extra}</head>"""
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/ui/bizomat-tokens.css"><link rel="stylesheet" href="/ui/cados.css?v=kevos2">{canon}{extra}</head>"""
 
 
 _MENU_ICON = ('<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" '
@@ -182,7 +176,7 @@ def legal_links() -> str:
 def app_footer() -> str:
     """The app's short footer: CAD Automation within the KEVOS® platform, and the legal pages."""
     return (f'<footer class="app-footer"><div class="container"><span>{FULL} \u00b7 {copyright_line()}</span>'
-            f'<nav aria-label="{PLATFORM}"><a href="{escape(site_url())}/" rel="noopener">bizomat.ai</a>'
+            f'<nav aria-label="{PLATFORM}"><a href="{escape(site_url())}/" rel="noopener">kevos.com</a>'
             f'<a href="{escape(systems_url())}" rel="noopener">{SYSTEMS_NAME}</a><a href="/docs">Documentation</a>'
             f'{legal_links()}<a href="{escape(support_url())}" rel="noopener">Support</a></nav></div></footer>')
 

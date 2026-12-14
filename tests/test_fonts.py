@@ -45,7 +45,7 @@ def test_pages_load_no_fonts_from_other_sites():
     tokens = anon.get("/ui/bizomat-tokens.css")
     # relative to the stylesheet, so under bizomat.ai/cad the font is /cad/fonts/..., not the website's /fonts/
     assert tokens.status_code == 200 and "url('../fonts/oxanium-latin.woff2')" in tokens.text and "googleapis" not in tokens.text
-    assert "--bz-teal: #0f766e" in tokens.text and "'Oxanium'" in anon.get("/ui/cados.css").text.replace('"', "'")
+    assert "--bz-teal: #234ed8" in tokens.text and "'Oxanium'" in anon.get("/ui/cados.css").text.replace('"', "'")
     for font in ("oxanium-latin.woff2", "inter-tight-latin.woff2"):
         r = anon.get("/fonts/" + font)
         assert r.status_code == 200 and r.headers["content-type"] == "font/woff2" and r.content[:4] == b"wOF2", font

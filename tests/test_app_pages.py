@@ -42,11 +42,11 @@ def test_every_section_needs_sign_in_and_carries_the_brand():
         page = owner.get(path)
         assert page.status_code == 200 and heading in page.text, path
         t = page.text
-        assert "/ui/app.js" in t and "https://bizomat.ai/" in t and 'href="https://bizomat.ai/systems/"' in t and ">Systems<" in t, path
+        assert "/ui/app.js" in t and "https://kevos.com/" in t and 'href="https://kevos.com/systems/"' in t and ">Systems<" in t, path
         assert "KEVOS® CAD Automation" in t and 'class="product"' in t, path
         # the way back to the platform is its Systems page, never Project Management's own address (owner, 14 Nov 2026)
-        assert "Project Management" not in t and "https://bizomat.ai/tasks" not in t, path
-        for legal in ('href="/privacy"', "https://bizomat.ai/privacy/", "https://bizomat.ai/terms/", "https://bizomat.ai/disclaimer/"):
+        assert "Project Management" not in t and "https://kevos.com/tasks" not in t, path
+        for legal in ('href="/privacy"', "https://kevos.com/privacy/", "https://kevos.com/terms/", "https://kevos.com/disclaimer/"):
             assert legal in t, (path, legal)
         assert "\u00a9 " in t and " KEVOS®. All rights reserved." in t, path  # the KEVOS® copyright line
         assert "<title>" in t and " | KEVOS® CAD Automation</title>" in t, path
@@ -290,12 +290,12 @@ def test_the_platform_links_follow_the_settings(monkeypatch):
     owner = _owner()
     for page in (owner.get("/dashboard").text, TestClient(server.app).get("/overview").text):
         assert "https://staging.bizomat.example/terms/" in page and "https://staging.bizomat.example/disclaimer/" in page
-        assert "https://staging.bizomat.example/systems/" in page and "https://bizomat.ai/" not in page
+        assert "https://staging.bizomat.example/systems/" in page and "https://kevos.com/" not in page
     login = TestClient(server.app).get("/login").text
     assert 'href="https://staging.bizomat.example/"' in login and "https://staging.bizomat.example/terms/" in login
     monkeypatch.setenv("BIZOMAT_SITE_URL", "javascript:alert(1)")
     page = owner.get("/dashboard").text
-    assert "javascript:" not in page and "https://bizomat.ai/terms/" in page
+    assert "javascript:" not in page and "https://kevos.com/terms/" in page
 
 
 def test_public_pages_carry_the_bizomat_footer():
@@ -304,8 +304,8 @@ def test_public_pages_carry_the_bizomat_footer():
     page = TestClient(server.app).get("/overview").text
     assert brand.SLOGAN == "Connecting Intelligence. Empowering Progress." and brand.SLOGAN in page
     assert brand.CORPORATE in page
-    for href in ("https://bizomat.ai/engine-room/", "https://bizomat.ai/systems/", "https://bizomat.ai/contact/"):
+    for href in ("https://kevos.com/engine-room/", "https://kevos.com/systems/", "https://kevos.com/contact/"):
         assert href in page, href
     # Products became Systems (/products/ answers 301 there) and Project Management is reached through it
-    assert "https://bizomat.ai/products/" not in page and "Project Management" not in page and ">Systems<" in page
+    assert "https://kevos.com/products/" not in page and "Project Management" not in page and ">Systems<" in page
     assert brand.copyright_line() in page and ">Privacy Policy<" in page and ">Terms of Use<" in page

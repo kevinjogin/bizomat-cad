@@ -316,7 +316,7 @@ def test_bizomat_sign_in_comes_back_under_cad(monkeypatch):
     assert 'href="/cad/auth/bizomat"' in login.text
     _policy_holds(login)
     r = browser.get(PRE + "/auth/bizomat", headers={"host": SITE}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("https://bizomat.ai/company/authorize?")
+    assert r.status_code == 303 and r.headers["location"].startswith("https://kevos.com/company/authorize?")
     assert parse_qs(urlparse(r.headers["location"]).query)["redirect_uri"] == [back]
     assert "Path=/cad/auth/bizomat;" in r.headers["set-cookie"]
     state = parse_qs(urlparse(r.headers["location"]).query)["state"][0]

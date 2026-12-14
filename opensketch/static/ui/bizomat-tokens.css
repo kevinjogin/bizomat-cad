@@ -68,29 +68,29 @@
 
 :root {
   /* Brand */
-  --bz-navy: #0a1f33;          /* wordmark, inverse panels */
-  --bz-teal: #0f766e;          /* primary action and links on light (5.5:1 on white) */
-  --bz-teal-hover: #115e59;
-  --bz-teal-bright: #2dd4bf;   /* accent on dark surfaces */
-  --bz-teal-mark: #14b8a6;     /* the forward arrow in the logo */
-  --bz-teal-soft: #e6f4f2;
+  --bz-navy: #002581;          /* wordmark, inverse panels */
+  --bz-teal: #234ed8;          /* primary action and links on light (6:1 on white) */
+  --bz-teal-hover: #002581;
+  --bz-teal-bright: #92b4ff;   /* accent on dark surfaces */
+  --bz-teal-mark: #3162ff;     /* KEVOS blue */
+  --bz-teal-soft: #edf2ff;
   --bz-amber: #f59e0b;         /* signal colour for diagrams and progress, never for text on light */
   --bz-amber-text: #b45309;
 
   /* Surfaces and text (light, the default theme) */
-  --bz-paper: #f7f9fb;
-  --bz-paper-2: #eef2f6;
+  --bz-paper: #f7f9ff;
+  --bz-paper-2: #edf1fa;
   --bz-surface: #ffffff;
   --bz-ink: #0e1726;
   --bz-ink-2: #334155;
   --bz-muted: #56657a;
   --bz-line: rgb(14 23 38 / 0.1);
   --bz-line-strong: rgb(14 23 38 / 0.2);
-  --bz-inverse-bg: #0a1f33;
+  --bz-inverse-bg: #002581;
   --bz-inverse-ink: #eef4fa;
   --bz-inverse-muted: #a9b8c9;
   --bz-on-accent: #ffffff;
-  --bz-focus: #0f766e;
+  --bz-focus: #234ed8;
 
   /* Status */
   --bz-success: #067647;
@@ -121,9 +121,9 @@
   --bz-max: 1200px;
   --bz-measure: 68ch;
   --bz-space-section: clamp(4rem, 2.8rem + 5.5vw, 7.5rem);
-  --bz-radius-sm: 6px;
-  --bz-radius: 8px;          /* buttons, inputs */
-  --bz-radius-lg: 12px;      /* cards, panels */
+  --bz-radius-sm: 4px;
+  --bz-radius: 5px;          /* buttons, inputs */
+  --bz-radius-lg: 8px;      /* cards, panels */
   --bz-shadow-1: 0 1px 2px rgb(10 31 51 / 0.05), 0 4px 16px rgb(10 31 51 / 0.05);
   --bz-shadow-2: 0 12px 32px rgb(10 31 51 / 0.14);
   --bz-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -140,14 +140,15 @@
   --bz-muted: #9aa8ba;
   --bz-line: rgb(230 237 245 / 0.1);
   --bz-line-strong: rgb(230 237 245 / 0.22);
-  --bz-teal: #2dd4bf;
-  --bz-teal-hover: #5eead4;
-  --bz-teal-soft: rgb(45 212 191 / 0.12);
+  --bz-teal: #92b4ff;
+  --bz-teal-mark: #92b4ff;
+  --bz-teal-hover: #bed2ff;
+  --bz-teal-soft: rgb(100 145 255 / 0.12);
   --bz-inverse-bg: #e6edf5;
   --bz-inverse-ink: #0a111c;
   --bz-inverse-muted: #4b5a6d;
   --bz-on-accent: #0a111c;
-  --bz-focus: #2dd4bf;
+  --bz-focus: #92b4ff;
   --bz-success: #4ade80;
   --bz-success-soft: rgb(74 222 128 / 0.12);
   --bz-warning: #fbbf24;

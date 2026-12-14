@@ -8,13 +8,13 @@
 :root {
   /* KEVOS® teal. --brand is the mark teal (the forward arrow in the logo) for marks; the deeper teal carries text and
      buttons on white (5.5:1). */
-  --brand: var(--bz-teal-mark, #14b8a6);
-  --brand-600: var(--bz-teal, #0f766e);       /* buttons with white text */
-  --brand-700: var(--bz-teal-hover, #115e59); /* button hover */
-  --brand-text: var(--bz-teal, #0f766e);      /* links and labels on white */
-  --brand-tint: var(--bz-teal-soft, #e6f4f2);
+  --brand: var(--bz-teal-mark, #3162ff);
+  --brand-600: var(--bz-teal, #234ed8);       /* buttons with white text */
+  --brand-700: var(--bz-teal-hover, #002581); /* button hover */
+  --brand-text: var(--bz-teal, #234ed8);      /* links and labels on white */
+  --brand-tint: var(--bz-teal-soft, #edf2ff);
   --brand-line: #a9dcd5;
-  --navy: var(--bz-navy, #0a1f33);            /* the wordmark, dark panels */
+  --navy: var(--bz-navy, #002581);            /* the wordmark, dark panels */
   --focus-ring: rgba(15, 118, 110, .18);
 
   /* surfaces and text (KEVOS® paper and ink) */
@@ -98,14 +98,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-6) 0; }
    stack, so the header keeps room for its buttons. */
 .wordmark { display: inline-flex; align-items: center; gap: 12px; flex: none; color: var(--ink); text-decoration: none; }
 .wordmark:hover { text-decoration: none; }
-.wordmark svg.bz-wordmark { height: 30px; width: auto; }
+.wordmark svg.bz-wordmark { height: auto; width: clamp(118px, 12vw, 164px); aspect-ratio: 2048 / 265; }
 .wordmark .bz-word { fill: var(--navy); }
-.wordmark .bz-bar { fill: var(--bz-teal-mark, #14b8a6); }
+.wordmark .bz-bar { fill: var(--bz-teal-mark, #3162ff); }
 .wordmark .product { padding-left: 12px; border-left: 1px solid var(--line-2); font: 600 14px/1 var(--font-display);
   letter-spacing: .01em; color: var(--ink-2); white-space: nowrap; }
 @media (max-width: 560px) {
   .wordmark { flex-direction: column; align-items: flex-start; gap: 5px; }
-  .wordmark svg.bz-wordmark { height: 26px; }
+  .wordmark svg.bz-wordmark { width: 120px; height: auto; }
   .wordmark .product { padding-left: 0; border-left: 0; font-size: 11px; letter-spacing: .04em; color: var(--ink-3); }
 }
 
@@ -375,8 +375,8 @@ pre.code .c { color: #9aa8ba; }
 .cta-band h2 { color: #fff; }
 .cta-band p { margin-top: var(--s-3); max-width: 40em; }
 .cta-band .actions { display: flex; flex-wrap: wrap; gap: var(--s-3); flex: none; }
-.cta-band .btn-primary { background: var(--bz-teal-bright, #2dd4bf); color: var(--navy); }
-.cta-band .btn-primary:hover { background: #5eead4; }
+.cta-band .btn-primary { background: var(--bz-teal-bright, #92b4ff); color: var(--navy); }
+.cta-band .btn-primary:hover { background: #bed2ff; }
 .cta-band .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .28); box-shadow: none; }
 .cta-band .btn-secondary:hover { background: rgba(255, 255, 255, .08); }
 @media (max-width: 860px) { .cta-band { flex-direction: column; align-items: flex-start; padding: var(--s-6) var(--s-5); } }
