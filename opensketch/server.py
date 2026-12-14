@@ -1140,7 +1140,7 @@ async def oauth_token(request: Request):
     try:
         out = await _oauth_client_call(request, mcpauth.token)
     except mcpauth.OAuthError as e:
-        extra = {"WWW-Authenticate": 'Basic realm="KEVOS® CAD Automation"'} if e.status == 401 else {}
+        extra = {"WWW-Authenticate": 'Basic realm="KEVOS CAD Automation"'} if e.status == 401 else {}
         return JSONResponse(e.body(), status_code=e.status, headers={**OAUTH_CORS, **extra})
     return JSONResponse(out, headers={**OAUTH_CORS, "Pragma": "no-cache"})
 
