@@ -1,4 +1,4 @@
-# Builds the KEVOS® CAD Automation for SOLIDWORKS installer, BIZOMAT-CAD-Automation-<version>-x64.msi (and the same file
+﻿# Builds the KEVOS® CAD Automation for SOLIDWORKS installer, BIZOMAT-CAD-Automation-<version>-x64.msi (and the same file
 # as BIZOMAT-CAD-Automation-x64.msi, the stable name the website links to, and as CADOS-for-SOLIDWORKS-x64.msi, the
 # stable name of 0.12, so links already given out keep working) from solidworks/dist/OpenSketch-SOLIDWORKS (run `bash solidworks/build.sh test`
 # first). Windows only (WiX Toolset 5 needs Windows). Repeatable: the same sources give the same MSI contents.
