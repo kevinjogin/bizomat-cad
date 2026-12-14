@@ -841,7 +841,7 @@ def api_sw_download():
 
 # The Windows installer (CADOS for SOLIDWORKS, an MSI built by solidworks.yml on Windows). Public: it holds no data.
 # public, on bizomat.ai (the website Worker serves /downloads/ from R2; the GitHub repositories and releases are private)
-INSTALLER_DEFAULT = "https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi"
+INSTALLER_DEFAULT = "https://kevos.com/downloads/cad/BIZOMAT-CAD-Automation-x64.msi"
 
 
 def local_installer() -> Path | None:

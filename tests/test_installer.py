@@ -97,11 +97,11 @@ def test_the_add_in_draws_the_brands_own_logo():
     from opensketch import bizomat_brand as bz
     art = (ROOT / "solidworks" / "src" / "Core" / "BrandArt.cs").read_text()
     for name, want in (("WordmarkPath", bz.WORDMARK_PATH), ("BPath", bz.B_PATH), ("BarPath", bz.BAR_PATH)):
-        assert re.search(rf'public const string {name} = "([^"]+)";', art).group(1) == want, name
+        assert re.search(rf'public const string {name} = "([^"]*)";', art).group(1) == want, name
     _, _, width, height = bz.WORDMARK_VIEWBOX.split()
     assert f"WordmarkWidth = {width}f, Height = {height}f, BWidth = {bz.B_VIEWBOX.split()[2]}f" in art
-    # the B on the mark: half the tile tall, as shared/brand/build.mjs places it (scale 512 * 0.5 / 240)
-    assert "CapTop = 3f, Cap = 240f, MarkBHeight = 0.5f" in art and "scale(1.06667)" in bz.MARK_TRANSFORM
+    # The K and registration mark fit inside the 512-unit tile.
+    assert "CapTop = 0f, Cap = 265f, MarkBHeight = 0.5796875f" in art and "scale(1.12)" in bz.MARK_TRANSFORM
 
 
 def test_download_names_agree(tmp_path, monkeypatch):
@@ -112,7 +112,7 @@ def test_download_names_agree(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENSKETCH_INSTALLER_URL", raising=False)
     from opensketch import server
     r = TestClient(server.app).get("/download/solidworks", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi"
+    assert r.status_code == 302 and r.headers["location"] == "https://kevos.com/downloads/cad/BIZOMAT-CAD-Automation-x64.msi"
     assert 'msi_url = "https://bizomat.ai/downloads/cad/$name"' in build, "the release record points where publish puts the file"
     # a release the operator published wins
     (tmp_path / "data").mkdir(exist_ok=True)
@@ -235,9 +235,9 @@ def test_the_server_serves_an_installer_put_in_its_data_folder(tmp_path, monkeyp
     assert anon.post("/login", data={"email": "pat@example.com", "password": "given-pass-1", "next": "/"},
                      follow_redirects=False).status_code == 303
     r = anon.get("/download/solidworks", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi"
+    assert r.status_code == 302 and r.headers["location"] == "https://kevos.com/downloads/cad/BIZOMAT-CAD-Automation-x64.msi"
     r = anon.get("/download/solidworks.sha256", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256"
+    assert r.status_code == 302 and r.headers["location"] == "https://kevos.com/downloads/cad/BIZOMAT-CAD-Automation-x64.msi.sha256"
     # the file on the volume
     msi = bytes(range(256)) * 5000  # binary, not text: nothing may rewrite or decode it
     (data / "downloads").mkdir(parents=True)
