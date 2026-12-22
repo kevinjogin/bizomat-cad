@@ -27,7 +27,7 @@ DUMP_SECONDS = 30.0    # no answer for this long -> the server prints its thread
 BOOT_SECONDS = 180.0   # never answered this long after starting -> restart
 INTERVAL = 5.0         # seconds between checks
 TIMEOUT = 8.0          # seconds one check may take
-STOP_WAIT = 8.0        # seconds the server gets to stop by itself before it is killed (fly.toml kill_timeout is more)
+STOP_WAIT = 8.0        # seconds the server gets to stop by itself before it is killed (the host's own kill timeout must be more)
 MAX_FAILS = 6          # servers in a row that never answered -> the supervisor exits 1, so Fly sees a failed machine
 
 

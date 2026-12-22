@@ -52,7 +52,6 @@ stable name the website links to), their `.sha256`, and `release.json`. See also
   Windows. Secrets `KEVOS_SIGN_PFX_BASE64` and `KEVOS_SIGN_PASSWORD` make it signed. Artifact `BIZOMAT-CAD-Automation-MSI` on
   every run; on main, release `bridge-v<version>` once per version (a pre-release while unsigned; releases here are immutable, so each version is published once under its own tag and never replaced),
   and the add-in package as release `addin-v<version>`; a tag `bridge-v<version>` pushed by hand publishes it too.
-- `.github/workflows/deploy.yml`: the gateway (unchanged).
 
 ## Releasing a version
 

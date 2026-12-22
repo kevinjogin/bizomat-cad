@@ -313,7 +313,7 @@ def test_early_access_code_skips_sign_up_as_an_internal_tester(monkeypatch):
     assert visitor.get("/access").status_code == 410  # no code set: closed
     assert b"/access" not in visitor.get("/login").content
 
-    monkeypatch.setenv("OPENSKETCH_ACCESS_CODE", "showcase")  # the server's code (fly.toml)
+    monkeypatch.setenv("OPENSKETCH_ACCESS_CODE", "showcase")  # the server's code (its environment)
     assert b'href="/access"' in visitor.get("/login").content
     assert b'value="showcase"' in visitor.get("/access?code=showcase").content  # a link can carry the code
     r = visitor.post("/access", data={"code": "access21", "next": "/"}, follow_redirects=False)

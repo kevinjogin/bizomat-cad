@@ -32,32 +32,12 @@ Container disks start empty after every sleep, restart or deploy. The server's s
 
 - restores the data folder from R2 before the server starts;
 - does not start the server when R2 holds no accounts (`data/accounts.enabled`), so an empty server is never offered
-  for set-up to whoever comes first. Visitors get 503 until the data is moved;
+  for set-up to whoever comes first. Visitors get 503 until the data is there;
 - copies every changed state file back every 2 s, and once more after the server stops (Cloudflare sends SIGTERM and
   waits up to 15 minutes).
 
 The container reaches R2 only through the Worker's outbound handler (`src/persist.ts`): no R2 keys in the container.
 Bodies stream; R2 checks each upload against its SHA-256, so a torn upload never replaces a good copy.
-
-## Moving the data from Fly
-
-`scripts/move-from-fly.mjs` copies the server's data folder from its Fly Machine into the bucket. Run it here, on the
-owner's computer, with flyctl and wrangler signed in (Node 22.19 or later). It prints names, sizes and checksums only.
-
-1. `node scripts/move-from-fly.mjs prepare <new folder>` copies the state files from the Machine of the app `cados`
-   (for the cad group of `bizomat`: `--app bizomat --group cad`, data in `/data/cad`). It only reads Fly; the copy it
-   makes there is removed. The folder holds every key of CAD Automation: keep it on this computer, outside the
-   repository.
-2. `node scripts/move-from-fly.mjs apply <folder>` uploads the files to `bizomat-mcp-data` and reads each one back,
-   `accounts.enabled` last. It refuses a bucket that already holds a store. `--replace` first keeps what the bucket
-   holds in the folder (`replaced-<time>`); pause the Worker before it (Pause, below), so the server cannot write over
-   the new copy.
-
-To rehearse, run `apply <folder> --local .wrangler/state`, then `npx wrangler dev`: the local run has the real accounts.
-
-Run the final copy, both steps, right before the DNS switch: changes made on Fly after the copy stay on Fly. The
-laptop runs it all with `.\cloudflare.ps1 move cad` (`-Local` to rehearse, `-Replace` for a second copy, with the
-pause).
 
 ## Settings
 
@@ -72,8 +52,8 @@ pause).
 - every path but `/__worker/health` answers 503 "paused for maintenance";
 - a running server is stopped with SIGTERM, so it copies its last changes to R2 first;
 - nothing starts it again until the pause is lifted.
-The health answer says `"paused": true`. It is used when a new copy of the data goes over one already in R2
-(`cloudflare.ps1 move cad -Replace`), so the server cannot write over it.
+The health answer says `"paused": true`. It is used when a new copy of the data goes over one already in R2,
+so the server cannot write over it.
 
 ## Deploy
 
@@ -85,17 +65,11 @@ npm run check
 npx wrangler deploy --var OPENSKETCH_VERSION:$(git rev-parse --short HEAD)
 ```
 
-The owner's laptop does this with `.\cloudflare.ps1 deploy mcp` (`tools/laptop/cloudflare.ps1`, next to bizomat.ps1).
-That script has the whole move in order:
-1. `check`.
-2. `deploy mcp`, `deploy tasks`, `deploy website`.
-3. `secrets website`, and `secrets mcp`: the Fly app's secrets that change how the server works with the same data (the
-   seed of the owner's server-wide private address and of link signatures, the key of the stored Google secret, Google
-   sign-in set on the server), copied from the Fly Machine to bizomat-mcp without being shown.
-4. `move tasks`, then `move cad`. Before the switch a browser cannot see the copy (pages on mcp.bizomat.ai go to
-   bizomat.ai/cad, which is still Fly): `move cad` checks it through the owner's private address instead.
-5. `switch`: the DNS steps, which stay the owner's.
-6. `status`.
+The owner's laptop can do this with `.\cloudflare.ps1 deploy mcp` (`tools/laptop/cloudflare.ps1`).
+
+**Names (22 Dec 2026):** production runs in the Worker `kevos-solidworks-mcp` with the bucket `kevos-solidworks-data`,
+while `wrangler.jsonc` here still says `bizomat-mcp` and `bizomat-mcp-data`. A deploy from this folder as it stands
+makes a second, empty server; it does not update production. Bring `wrangler.jsonc` in step first.
 
 ## Local run
 
@@ -112,8 +86,7 @@ headers to `http://`. Remove the route to try other hosts, and read addresses in
 ## Tests
 
 `npm run check`: typecheck and vitest. `test/contract.test.ts` runs the server's own client (`opensketch/persist.py`,
-through `python3`) against `src/persist.ts` over HTTP. `test/move-from-fly.test.ts` runs the move against a stand-in
-flyctl (`test/fake-fly.mjs`) and wrangler's local R2, then restores the result with `persist.py`.
+through `python3`) against `src/persist.ts` over HTTP.
 
 ## Limits
 
@@ -121,7 +94,7 @@ flyctl (`test/fake-fly.mjs`) and wrangler's local R2, then restores the result w
   (every 25 s) keeps it awake. A cold start restores the data first (about 3 s for a small data folder in a local run).
 - A state file over 64 MiB is not copied (the supervisor logs it). `bridge.sqlite` grows with the command history.
 - A container killed without SIGTERM loses at most the last 2 s of changes.
-- Files put in R2 by the move carry no SHA-256 for the store's listing (wrangler cannot set it), so `persist.py`
-  checks them only after the server has written them again; the move reads each one back instead.
+- Files put in R2 with wrangler carry no SHA-256 for the store's listing (wrangler cannot set it), so `persist.py`
+  checks them only after the server has written them again.
 - Files in transit (uploads, exports for download, computers' file chunks) are not kept across a restart. Export
   links last an hour on a server that stays up.

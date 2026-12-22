@@ -1,57 +1,37 @@
 <#
 .SYNOPSIS
-  BIZOMAT on Cloudflare, from your own computer: the deploys, the data moves and the switch of bizomat.ai.
+  BIZOMAT on Cloudflare, from your own computer: the installer's public downloads, the deploys and the state.
 
 .DESCRIPTION
-  Keep this file next to bizomat.ps1, in the folder that holds CADOS and gocore-website (.\bizomat.ps1 setup makes
-  them). The repositories are private, so take it from your signed-in clone, not from a raw GitHub link:
-    git -C C:\BIZOMAT\CADOS pull
-    copy C:\BIZOMAT\CADOS\tools\laptop\cloudflare.ps1 C:\BIZOMAT\
-  Sign in to Cloudflare once: cd gocore-website; npx wrangler login. Then, in this order:
+  Put this file in the folder that holds the two repositories, cloned under the names it looks for:
+    git clone https://github.com/kevinjogin/bizomat-cad.git CADOS
+    git clone https://github.com/kevinjogin/bizomat-site.git gocore-website
+    copy CADOS\tools\laptop\cloudflare.ps1 .
+  Sign in to Cloudflare once: cd gocore-website; npm ci; npx wrangler login. Then:
 
-    .\cloudflare.ps1 check             what is ready: tools, the Cloudflare sign-in and plan, what exists (read only)
-    .\cloudflare.ps1 deploy mcp        CAD Automation's Worker bizomat-mcp and its container (CADOS main, Docker).
-                                       The first deploy creates the R2 bucket and the address mcp.bizomat.ai
-    .\cloudflare.ps1 deploy tasks      Project Management's Worker bizomat-tasks (gocore-website main). The first
-                                       deploy creates its D1 database, R2 bucket and KV namespace
-    .\cloudflare.ps1 deploy website    the website's Worker bizomat (gocore-website main). bizomat.ai stays on Fly
-                                       until the switch
-    .\cloudflare.ps1 secrets website   the website's secrets on the Worker bizomat, typed at hidden prompts
-    .\cloudflare.ps1 secrets mcp       the secrets the Fly app cados has that change how CAD Automation works (the
-                                       private address seed, Google sign-in), copied to bizomat-mcp unseen
-    .\cloudflare.ps1 move tasks        Project Management's data, from Fly to D1 and R2. -Final for the last copy: it
-                                       puts the Fly work Machine in maintenance first
-    .\cloudflare.ps1 move cad          CAD Automation's data folder, from Fly to R2. Run it right before the switch.
-                                       -Local rehearses into a folder on this computer; -Replace puts a new copy over
-                                       one already in R2 (CAD Automation on Cloudflare is paused meanwhile)
     .\cloudflare.ps1 publish installer -File <msi>
                                        the SOLIDWORKS installer on bizomat.ai/downloads/cad/ (R2), with its SHA-256
-                                       and the release record that downloads and Companion updates read. The GitHub
-                                       repositories are private, so their releases are for you only
-    .\cloudflare.ps1 switch            the switch of bizomat.ai, step by step, with its checks; changes nothing itself
-    .\cloudflare.ps1 status            who answers at each address now
+                                       and the release record that downloads and Companion updates read
+    .\cloudflare.ps1 check             what is ready: tools, the Cloudflare sign-in and plan, what exists (read only)
+    .\cloudflare.ps1 status            who answers at each address now (read only)
+    .\cloudflare.ps1 deploy mcp        the Worker bizomat-mcp and its container (CADOS main, Docker)
+    .\cloudflare.ps1 deploy tasks      the Worker bizomat-tasks (gocore-website main)
+    .\cloudflare.ps1 deploy website    the Worker bizomat (gocore-website main)
+    .\cloudflare.ps1 secrets website   the website's secrets on the Worker bizomat, typed at hidden prompts
+
+  The three deploys use the Worker names in the repositories' wrangler files. Production runs in other Workers
+  (kevos-solidworks-mcp, kevos-systems, kevos-resources), which these commands neither update nor read: settle the
+  names first (tools/laptop/README.md).
 
   A deploy sends exactly what GitHub holds on main: the folder must be on main, have no local changes and match
   GitHub. Before anything changes, the script shows what it will do and asks you to type yes; -DryRun stops there.
-  Nothing here stops, scales down or deletes a Fly app: only move tasks -Final changes Fly, by putting Project
-  Management there in maintenance after you type yes. Secrets are never shown or kept.
+  Secrets are never shown or kept.
 
 .PARAMETER DryRun
   Run every check and stop before changing anything.
 
 .PARAMETER SkipChecks
   Deploy without the repository's own checks (the build still runs). Not recommended.
-
-.PARAMETER Final
-  move tasks only: the last copy before the switch. The Fly work Machine goes into maintenance first, so nothing
-  saved afterwards stays behind on Fly.
-
-.PARAMETER Replace
-  move tasks and move cad: put the copy over data already on Cloudflare (what is there is kept on this computer
-  first; for CAD Automation the server on Cloudflare is paused meanwhile, so it cannot write over the new copy).
-
-.PARAMETER Local
-  move cad only: a rehearsal: the copy goes into a local R2 folder on this computer, not to Cloudflare.
 
 .PARAMETER ApplyMigrations
   deploy tasks only: apply waiting database migrations to bizomat-tasks-db (a Time Travel point is shown first).
@@ -62,23 +42,16 @@
 
 .PARAMETER Version
   publish installer only: the version, when the file name does not carry it.
-
-.PARAMETER CadApp
-  move cad only: the Fly app CAD Automation runs on now: cados (default), or bizomat after bizomat.ps1 move cad.
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Position = 0)] [ValidateSet('check', 'deploy', 'secrets', 'move', 'publish', 'switch', 'status', 'help')] [string] $Command = 'help',
-    [Parameter(Position = 1)] [ValidateSet('mcp', 'tasks', 'website', 'cad', 'installer')] [string] $App = '',
+    [Parameter(Position = 0)] [ValidateSet('check', 'deploy', 'secrets', 'publish', 'status', 'help')] [string] $Command = 'help',
+    [Parameter(Position = 1)] [ValidateSet('mcp', 'tasks', 'website', 'installer')] [string] $App = '',
     [string] $File = '',
     [string] $Version = '',
     [switch] $DryRun,
     [switch] $SkipChecks,
-    [switch] $Final,
-    [switch] $Replace,
-    [switch] $Local,
-    [switch] $ApplyMigrations,
-    [ValidateSet('cados', 'bizomat')] [string] $CadApp = 'cados'
+    [switch] $ApplyMigrations
 )
 
 Set-StrictMode -Version 2.0
@@ -86,7 +59,6 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Root = $PSScriptRoot
-$Owner = 'jogkev-creator'
 $IsWin = ($env:OS -eq 'Windows_NT')
 $Curl = if ($IsWin) { 'curl.exe' } else { 'curl' }
 $NullDevice = if ($IsWin) { 'NUL' } else { '/dev/null' }
@@ -100,7 +72,7 @@ $McpHost = 'mcp.bizomat.ai'
 $DownloadsBucket = 'bizomat-downloads'
 $Downloads = 'https://bizomat.ai/downloads/cad'
 
-# ----------------------------------------------------------------------------- helpers (as in bizomat.ps1)
+# ----------------------------------------------------------------------------- helpers
 
 function Write-Title([string] $Text) { Write-Host ''; Write-Host "== $Text" -ForegroundColor Cyan }
 
@@ -174,13 +146,10 @@ function Get-Prop($Obj, [string] $Name) {
 }
 
 function Get-ServedBy([string] $Url) {
-    # Who answered: Cloudflare (a Worker, cf-ray and no Fly header), Fly (fly-request-id), or nobody.
+    # Who answered: Cloudflare (a Worker: cf-ray), another server, or nobody.
     $h = Get-Output $Curl @('-s', '-I', '-m', '30', '-A', 'bizomat-local', $Url)
     if (-not $h) { return 'no answer' }
-    $fly = $h -match '(?im)^fly-request-id:'
-    $cf = $h -match '(?im)^cf-ray:'
-    if ($fly) { return 'Fly' }
-    if ($cf) { return 'Cloudflare' }
+    if ($h -match '(?im)^cf-ray:') { return 'Cloudflare' }
     return 'another server'
 }
 
@@ -233,7 +202,7 @@ function Get-DeployCommit([string] $Repo) {
     # The folder must be on the default branch, clean and equal to GitHub (one that is only behind is brought up to
     # date; one with commits GitHub does not have is refused): an old checkout once replaced the website (8 Oct 2026).
     $dir = Join-Path $Root $Repo
-    if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { Stop-Here "$Repo is not in $Root. Run: .\bizomat.ps1 setup" }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { Stop-Here "$Repo is not in $Root. Clone it there: see the top of this file." }
     Invoke-Step 'git' @('fetch', '--prune', '--quiet', 'origin') $dir
     $branch = Get-DefaultBranch $dir
     $here = Get-Output 'git' @('rev-parse', '--abbrev-ref', 'HEAD') $dir
@@ -313,7 +282,7 @@ function Get-Wrangler([string] $Dir) {
 
 function Get-SiteDir {
     $dir = Join-Path $Root 'gocore-website'
-    if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { Stop-Here "gocore-website is not in $Root. Run: .\bizomat.ps1 setup" }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir '.git'))) { Stop-Here "gocore-website is not in $Root. Clone it there: see the top of this file." }
     return $dir
 }
 
@@ -349,10 +318,7 @@ function Test-Database([string] $Name) {
 
 function Show-Status {
     Write-Title 'Who answers now'
-    $site = Get-ServedBy 'https://bizomat.ai/'
-    $line = "  bizomat.ai             $site"
-    if ($site -eq 'Fly') { $line += ' (before the switch)' } elseif ($site -eq 'Cloudflare') { $line += ' (the Worker bizomat: switched)' }
-    Write-Host $line
+    Write-Host "  bizomat.ai             $(Get-ServedBy 'https://bizomat.ai/')"
     $cad = Get-Json 'https://bizomat.ai/cad/healthz'
     if ($cad) { Write-Host "  bizomat.ai/cad         $(Get-ServedBy 'https://bizomat.ai/cad/healthz'), CAD Automation $(Get-Prop $cad 'version')" }
     else { Write-Host "  bizomat.ai/cad         HTTP $(Get-Code 'https://bizomat.ai/cad/healthz')" }
@@ -361,7 +327,7 @@ function Show-Status {
     if ($w) { Write-Host "  $McpHost         the Worker bizomat-mcp $(Get-Prop $w 'version')$(if (Get-Prop $w 'paused') { ', paused' })" } else { Write-Host "  $McpHost         no answer yet (deploy mcp creates it)" }
     if ($w) {
         $h = Get-Code "https://$McpHost/healthz"
-        $what = if ($h -eq 200) { 'the CAD server answers' } elseif ($h -eq 503) { 'starting, or no data in R2 yet (move cad)' } else { "HTTP $h" }
+        $what = if ($h -eq 200) { 'the CAD server answers' } elseif ($h -eq 503) { 'starting, or no data in R2' } else { "HTTP $h" }
         Write-Host "  $McpHost/healthz $what"
     }
 }
@@ -375,14 +341,12 @@ function Invoke-Check {
         if (Test-Exit 'docker' @('info')) { Write-Host '  ok    Docker is running (deploy mcp builds the CAD image with it)' -ForegroundColor Green }
         else { Write-Host '  note  Docker is installed but not running: start Docker Desktop before deploy mcp' -ForegroundColor Yellow }
     } else { Write-Host '  note  Docker is not installed (needed for deploy mcp): https://docs.docker.com/desktop/setup/install/windows-install/' -ForegroundColor Yellow }
-    if (Test-Tool 'fly') { Write-Host '  ok    flyctl (the data moves read Fly)' -ForegroundColor Green }
-    else { Write-Host '  note  flyctl is not installed (needed for move tasks and move cad): iwr https://fly.io/install.ps1 -useb | iex' -ForegroundColor Yellow }
 
     Write-Title 'Folders'
     foreach ($r in @('CADOS', 'gocore-website')) {
         $d = Join-Path $Root $r
         if (Test-Path -LiteralPath (Join-Path $d '.git')) { Write-Host "  ok    $r ($(Get-Output 'git' @('log', '-1', '--format=%h %s', 'HEAD') $d))" -ForegroundColor Green }
-        else { Write-Host "  FAIL  $r is not in $Root (.\bizomat.ps1 setup)" -ForegroundColor Red }
+        else { Write-Host "  FAIL  $r is not in $Root (clone it there: see the top of this file)" -ForegroundColor Red }
     }
 
     Write-Title 'Cloudflare'
@@ -424,7 +388,7 @@ function Deploy-Mcp {
     Write-Host 'wrangler builds the image from CADOS''s Dockerfile (several minutes the first time) and sends it to Cloudflare.'
     if ($first) {
         Write-Host "First deploy: it also creates the R2 bucket $CadBucket and the address $McpHost (a new DNS record and"
-        Write-Host 'its certificate; no record that exists today changes). Until CAD''s data is in R2 (move cad), every path but'
+        Write-Host 'its certificate; no record that exists today changes). Until CAD''s data is in R2, every path but'
         Write-Host '/__worker/health answers 503: the server never starts without its accounts.'
     }
     if (-not (Confirm-Step 'Deploy bizomat-mcp now?')) { return }
@@ -437,7 +401,6 @@ function Deploy-Mcp {
     )
     Write-DeployLog 'mcp' $c $(if ($ok) { 'deployed' } else { 'deployed, checks failed' })
     if (-not $ok) { Stop-Here "A live check failed. The Worker's log: cd `"$dir`"; npx wrangler tail. The way back: npx wrangler rollback (there)." }
-    Write-Host 'Next: secrets mcp (once), then move cad right before the switch (until then the server answers 503 here, by design).'
 }
 
 function Deploy-Tasks {
@@ -456,8 +419,8 @@ function Deploy-Tasks {
         $pending = -not ($list -match 'No migrations to apply')
         if ($pending -and -not $ApplyMigrations) { Stop-Here "$TasksDb has migrations waiting:`n$list`nRun again with -ApplyMigrations to apply them (a Time Travel point is shown first)." }
     } else {
-        Write-Host "First deploy: it creates the D1 database $TasksDb, the R2 bucket $TasksBucket and a KV namespace. Its tables"
-        Write-Host 'and data come with move tasks. bizomat-tasks has no address of its own: people reach it at bizomat.ai/tasks after the switch.'
+        Write-Host "First deploy: it creates the D1 database $TasksDb, the R2 bucket $TasksBucket and a KV namespace, without"
+        Write-Host 'tables or data. bizomat-tasks has no address of its own: people reach it through the website Worker.'
     }
     Show-Commit $c
     if (-not (Confirm-Step 'Deploy bizomat-tasks now?')) { return }
@@ -469,7 +432,7 @@ function Deploy-Tasks {
     $ok = Invoke-Checks @(@{ What = 'bizomat-tasks is deployed'; Test = { Test-Worker 'bizomat-tasks' } })
     Write-DeployLog 'tasks-cloudflare' $c $(if ($ok) { 'deployed' } else { 'deployed, checks failed' })
     if (-not $ok) { Stop-Here 'The Worker is not listed after the deploy.' }
-    if (-not $hasDb) { Write-Host 'Next: move tasks (its tables and data).' }
+    if (-not $hasDb) { Write-Host 'Next: deploy tasks -ApplyMigrations (its tables).' }
 }
 
 function Deploy-Website {
@@ -487,7 +450,6 @@ function Deploy-Website {
     if ($changed) { Stop-Here "The build changed files that are on GitHub, so this would not deploy what main holds:`n$changed" }
     $w = Get-Wrangler $dir
     Show-Commit $c
-    Write-Host 'The Worker''s routes for bizomat.ai do nothing until the switch: bizomat.ai stays on Fly for now.'
     if (-not (Confirm-Step 'Deploy the website Worker bizomat now?')) { return }
     $env:BIZOMAT_DEPLOY = 'website'   # scripts/deploy-guard.mjs lets this tool's deploy through, and only from origin/main
     $saved = $ErrorActionPreference
@@ -506,12 +468,11 @@ function Deploy-Website {
 
     Write-Title 'Live checks'
     $ok = Invoke-Checks @(
-        @{ What = "the Worker answers at its workers.dev address ($preview)"; Test = { $preview -and (Wait-Until { (Get-Code "$preview/") -eq 200 } 120) } },
-        @{ What = 'bizomat.ai is still Fly (until the switch)'; Info = $true; Test = { (Get-ServedBy 'https://bizomat.ai/') -eq 'Fly' } }
+        @{ What = "the Worker answers at its workers.dev address ($preview)"; Test = { $preview -and (Wait-Until { (Get-Code "$preview/") -eq 200 } 120) } }
     )
     Write-DeployLog 'website-cloudflare' $c $(if ($ok) { 'deployed' } else { 'deployed, checks failed' })
     if (-not $ok) { Stop-Here "A live check failed. The way back: cd `"$dir`"; npx wrangler rollback." }
-    Write-Host 'Next: secrets website, then the data moves and the switch.'
+    Write-Host 'Next: secrets website.'
 }
 
 function Set-WebsiteSecrets {
@@ -541,217 +502,6 @@ function Set-WebsiteSecrets {
         if ($code -ne 0) { Stop-Here "wrangler secret put $name failed (exit code $code)." }
         Write-Host "  ok    $name saved" -ForegroundColor Green
     }
-}
-
-function Set-McpSecrets {
-    # The secrets a Fly server of CAD Automation may have (fly secrets list), copied to the Worker bizomat-mcp, so the
-    # server on Cloudflare behaves the same with the same data folder (cloudflare/mcp/src/settings.ts FROM_FLY): the
-    # seed of the owner's server-wide private address and of the link signatures, the key of the stored Google secret,
-    # a Google sign-in set on the server. Each value goes from the Fly Machine to wrangler through a pipe: it is never
-    # shown or written to a file.
-    Write-Title "CAD Automation's secrets: from Fly ($CadApp) to the Worker bizomat-mcp"
-    Assert-Tool 'fly' 'Install flyctl: iwr https://fly.io/install.ps1 -useb | iex  then: fly auth login'
-    Assert-Node
-    Assert-SignedIn
-    if (-not (Test-Worker 'bizomat-mcp')) { Stop-Here 'Deploy bizomat-mcp first (deploy mcp).' }
-    $c = Get-DeployCommit 'CADOS'
-    $dir = Join-Path $c.Dir 'cloudflare\mcp'
-    $w = Get-Wrangler $dir
-    $wanted = @('OPENSKETCH_PASSWORD', 'OPENSKETCH_MCP_TOKEN', 'OPENSKETCH_KEY_SECRET', 'GOOGLE_CLIENT_ID',
-        'GOOGLE_CLIENT_SECRET', 'OPENSKETCH_ACCESS_CODE', 'OPENSKETCH_INSTALLER_URL', 'OPENSKETCH_ADDIN_URL',
-        'BIZOMAT_ID_CLIENT_SECRET', 'BIZOMAT_ID_CLIENT_ID', 'BIZOMAT_ID_URL')
-    $json = Get-Output 'fly' @('secrets', 'list', '--app', $CadApp, '--json')
-    if (-not $json) { Stop-Here "Could not list the secrets of the Fly app $CadApp (fly auth login)." }
-    $have = @()
-    foreach ($s in @(ConvertFrom-Json -InputObject $json)) {
-        $n = Get-Prop $s 'Name'
-        if (-not $n) { $n = Get-Prop $s 'name' }
-        if ($n) { $have += [string]$n }
-    }
-    $copy = @($wanted | Where-Object { $have -contains $_ })
-    Write-Host "Secrets on $CadApp (names only): $(if ($have) { $have -join ', ' } else { 'none' })"
-    if (-not $copy) {
-        Write-Host 'None of them changes how the server works on Cloudflare: nothing to copy.' -ForegroundColor Green
-        return
-    }
-    $group = $(if ($CadApp -eq 'bizomat') { 'cad' } else { 'app' })
-    $list = Get-Output 'fly' @('machines', 'list', '--app', $CadApp, '--json')
-    $machines = @()
-    if ($list) {
-        foreach ($m in @(ConvertFrom-Json -InputObject $list)) {
-            $g = Get-Prop (Get-Prop (Get-Prop $m 'config') 'metadata') 'fly_process_group'
-            if ((Get-Prop $m 'state') -eq 'started' -and (-not $g -or $g -eq $group)) { $machines += [string](Get-Prop $m 'id') }
-        }
-    }
-    if ($machines.Count -ne 1) { Stop-Here "The Fly app $CadApp needs exactly one started Machine in the group $group (found $($machines.Count)). Start it: fly machine start -a $CadApp" }
-    Write-Host "To copy to bizomat-mcp, read on the Machine $($machines[0]): $($copy -join ', ')"
-    if (-not (Confirm-Step 'Copy them now?')) { return }
-    foreach ($name in $copy) {
-        $saved = $ErrorActionPreference
-        $ErrorActionPreference = 'Continue'
-        try {
-            $value = (& fly ssh console --app $CadApp --machine $machines[0] --quiet --command "printenv $name" 2>$null | Out-String).Trim()
-        } finally { $ErrorActionPreference = $saved }
-        if (-not $value) {
-            Stop-Here "$name is a secret of $CadApp but the Machine did not give its value. Set it by hand (hidden prompt): cd `"$dir`"; npx wrangler secret put $name"
-        }
-        Write-Host "> wrangler secret put $name (the value read on the Machine, not shown)" -ForegroundColor DarkGray
-        $ErrorActionPreference = 'Continue'
-        Push-Location -LiteralPath $dir
-        try { $value | & node $w secret put $name 2>&1 | Out-Null; $code = $LASTEXITCODE } finally { Pop-Location; $value = $null; $ErrorActionPreference = $saved }
-        if ($code -ne 0) { Stop-Here "wrangler secret put $name failed (exit code $code)." }
-        Write-Host "  ok    $name copied" -ForegroundColor Green
-    }
-    Write-Host 'The container takes them at its next start: deploy mcp again, or wait until it sleeps (30 minutes idle).'
-}
-
-# ----------------------------------------------------------------------------- data
-
-function Move-Tasks {
-    Write-Title 'Project Management''s data: from Fly (bizomat, the work Machine) to D1 and R2'
-    Assert-Tool 'fly' 'Install flyctl: iwr https://fly.io/install.ps1 -useb | iex  then: fly auth login'
-    Assert-Node
-    Assert-SignedIn
-    $c = Get-DeployCommit 'gocore-website'
-    $work = Join-Path $c.Dir 'apps\work'
-    $tool = Join-Path $work 'scripts\migrate\to-cloudflare.mjs'
-    if (-not (Test-Path -LiteralPath $tool)) { Stop-Here 'gocore-website main has no apps/work/scripts/migrate/to-cloudflare.mjs yet.' }
-    if (-not (Test-Worker 'bizomat-tasks')) { Stop-Here 'Deploy bizomat-tasks first (deploy tasks): it creates the database and the bucket.' }
-    Invoke-Step 'npm' @('ci', '--no-audit', '--no-fund') $work
-    $machine = $null
-    if ($Final) {
-        $list = Get-Output 'fly' @('machines', 'list', '--app', 'bizomat', '--json')
-        if (-not $list) { Stop-Here 'Could not list the Machines of the Fly app bizomat (fly auth login).' }
-        $m = @((ConvertFrom-Json -InputObject $list) | ForEach-Object { $_ } | Where-Object { (Get-Prop (Get-Prop (Get-Prop $_ 'config') 'metadata') 'fly_process_group') -eq 'work' })
-        if ($m.Count -ne 1) { Stop-Here "Expected one work Machine in the Fly app bizomat, found $($m.Count)." }
-        $machine = Get-Prop $m[0] 'id'
-        Write-Host "The final copy: the work Machine $machine goes into maintenance first, so nothing saved afterwards stays"
-        Write-Host 'behind on Fly. People see a maintenance page at bizomat.ai/tasks until the switch. The way back: remove the'
-        Write-Host "file and restart: fly ssh console -a bizomat --machine $machine -C `"rm /data/.bizomat-maintenance`"; fly machine restart $machine -a bizomat"
-        if (-not (Confirm-Step 'Put Project Management on Fly in maintenance now?')) { return }
-        Invoke-Step 'fly' @('ssh', 'console', '--app', 'bizomat', '--machine', $machine, '--command', 'touch /data/.bizomat-maintenance')
-        Invoke-Step 'fly' @('machine', 'restart', $machine, '--app', 'bizomat')
-    }
-    $dir = Join-Path $Root ('moves\tasks-cloudflare-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-    Write-Host ''
-    Write-Host "Working folder: $dir"
-    Write-Host 'It holds a copy of Project Management''s data: keep it on this computer, delete it once bizomat.ai/tasks is checked.' -ForegroundColor Yellow
-    Invoke-Step 'node' @('scripts/migrate/to-cloudflare.mjs', 'prepare', $dir, '--app', 'bizomat') $work
-    Write-Host ''
-    Write-Host "Next: load this copy into $TasksDb and $TasksBucket (it refuses a database that already has data)."
-    if (-not (Confirm-Step 'Load the copy into Cloudflare now?')) { return }
-    $apply = @('scripts/migrate/to-cloudflare.mjs', 'apply', $dir, '--db', $TasksDb, '--bucket', $TasksBucket)
-    if ($Final -or $Replace) { $apply += '--replace' }   # over a rehearsal copy: a Time Travel point is recorded first
-    Invoke-Step 'node' $apply $work
-    Write-DeployLog $(if ($Final) { 'tasks-move-final' } else { 'tasks-move' }) $c 'applied'
-    if ($Final) { Write-Host 'Project Management on Fly stays in maintenance. Next: move cad, then the switch.' }
-    else { Write-Host 'A rehearsal copy is in. Right before the switch: move tasks -Final (it replaces this copy).' }
-}
-
-function Set-CadPaused([string] $Dir, [bool] $On) {
-    # CAD_PAUSED is a secret of bizomat-mcp (cloudflare/mcp src/settings.ts isPaused): changing it needs no new image.
-    $w = Get-Wrangler $Dir
-    $saved = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    Push-Location -LiteralPath $Dir
-    try {
-        if ($On) {
-            Write-Host '> wrangler secret put CAD_PAUSED (1)' -ForegroundColor DarkGray
-            '1' | & node $w secret put CAD_PAUSED 2>&1 | Out-Host
-        } else {
-            Write-Host '> wrangler secret delete CAD_PAUSED' -ForegroundColor DarkGray
-            '' | & node $w secret delete CAD_PAUSED 2>&1 | Out-Host
-        }
-        $code = $LASTEXITCODE
-    } finally { Pop-Location; $ErrorActionPreference = $saved }
-    if ($code -ne 0) { Stop-Here "wrangler secret $(if ($On) { 'put' } else { 'delete' }) CAD_PAUSED failed (exit code $code)." }
-    $want = [bool]$On
-    if (-not (Wait-Until { $h = Get-Json "https://$McpHost/__worker/health"; $h -and ([bool](Get-Prop $h 'paused') -eq $want) } 180)) {
-        Stop-Here "bizomat-mcp does not show paused = $want after 3 minutes. Look at: cd `"$Dir`"; npx wrangler tail"
-    }
-}
-
-function Move-Cad {
-    Write-Title "CAD Automation's data folder: from Fly ($CadApp) to R2 ($CadBucket)"
-    Assert-Tool 'fly' 'Install flyctl: iwr https://fly.io/install.ps1 -useb | iex  then: fly auth login'
-    Assert-Node
-    if ($Local -and $Replace) { Stop-Here '-Local and -Replace do not go together: a rehearsal goes into a new local folder.' }
-    $c = Get-DeployCommit 'CADOS'
-    $dir = Join-Path $c.Dir 'cloudflare\mcp'
-    $tool = Join-Path $dir 'scripts\move-from-fly.mjs'
-    if (-not (Test-Path -LiteralPath $tool)) { Stop-Here 'CADOS main has no cloudflare/mcp/scripts/move-from-fly.mjs yet.' }
-    if (-not $Local) {
-        Assert-SignedIn
-        if (-not (Test-Worker 'bizomat-mcp')) { Stop-Here 'Deploy bizomat-mcp first (deploy mcp): it creates the bucket.' }
-    }
-    Invoke-Step 'npm' @('ci', '--no-audit', '--no-fund') $dir
-    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $folder = Join-Path $Root "moves\cad-cloudflare-$stamp"
-    Write-Host ''
-    Write-Host "Working folder: $folder"
-    Write-Host 'It holds a copy of CAD Automation''s accounts, sign-ins and keys: keep it on this computer, and delete it once' -ForegroundColor Yellow
-    Write-Host 'bizomat.ai/cad is checked after the switch.' -ForegroundColor Yellow
-    if (-not $Local) { Write-Host 'Run this right before the switch: what changes on Fly after the copy (a sign-in, a new computer) stays on Fly.' }
-    $prepare = @('scripts/move-from-fly.mjs', 'prepare', $folder, '--app', $CadApp)
-    if ($CadApp -eq 'bizomat') { $prepare += @('--group', 'cad') }
-    Invoke-Step 'node' $prepare $dir
-
-    if ($Local) {
-        $r2 = Join-Path $Root "moves\cad-local-r2-$stamp"
-        Invoke-Step 'node' @('scripts/move-from-fly.mjs', 'apply', $folder, '--bucket', $CadBucket, '--local', $r2) $dir
-        Write-Host ''
-        Write-Host "Rehearsal done: the copy went into a local R2 folder ($r2) and read back whole. Nothing on Cloudflare or Fly changed." -ForegroundColor Green
-        return
-    }
-
-    Write-Host ''
-    if ($Replace) {
-        Write-Host "Next: CAD Automation on Cloudflare is paused ($McpHost answers 503; the server is stopped and copies its last"
-        Write-Host "changes to R2 first), what $CadBucket holds is kept in the working folder, this copy goes over it, and the"
-        Write-Host 'pause is lifted: the server starts with this copy. bizomat.ai/cad is not affected while it is still on Fly.'
-    } else {
-        Write-Host "Next: upload the copy to $CadBucket (it refuses a bucket that already holds CAD data: then use -Replace). The"
-        Write-Host 'container restores it on its next start; until the switch only mcp.bizomat.ai reaches it.'
-    }
-    if (-not (Confirm-Step 'Upload the copy to R2 now?')) { return }
-    if ($Replace) {
-        Set-CadPaused $dir $true
-        Write-Host 'Paused. Waiting a minute for the server to copy its last changes to R2 and stop...'
-        Start-Sleep -Seconds 60
-    }
-    $apply = @('scripts/move-from-fly.mjs', 'apply', $folder, '--bucket', $CadBucket)
-    if ($Replace) { $apply += '--replace' }
-    try {
-        Invoke-Step 'node' $apply $dir
-    } finally {
-        if ($Replace) { Set-CadPaused $dir $false }
-    }
-    Write-DeployLog $(if ($Replace) { 'cad-move-cloudflare-replace' } else { 'cad-move-cloudflare' }) $c 'applied'
-    Write-Title "Checks ($McpHost)"
-    $ok = Invoke-Checks @(@{ What = "https://$McpHost/healthz: the CAD server starts with the data"; Test = { Wait-Until { (Get-Code "https://$McpHost/healthz") -eq 200 } 300 } })
-    if (-not $ok) { Stop-Here "The server did not start with the data. The Worker's log: cd `"$dir`"; npx wrangler tail." }
-    # Pages on mcp.bizomat.ai go to bizomat.ai/cad, which is Fly until the switch, so a browser cannot see this copy yet;
-    # an AI app can, through the private address (Settings on bizomat.ai/cad), which the copy carries over.
-    Write-Host ''
-    Write-Host "Check the copy as an AI app does, before the switch: paste your private address (bizomat.ai/cad > Settings)."
-    Write-Host 'It stays hidden, is used for this one check and is not kept. Press Enter to skip.'
-    $secure = Read-Host 'Private address' -AsSecureString
-    $addr = (New-Object System.Net.NetworkCredential('', $secure)).Password.Trim()
-    if ($addr) {
-        $path = ([uri]$addr).AbsolutePath -replace '^/cad/', '/'
-        $addr = $null
-        $n = 0
-        try {
-            $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri "https://$McpHost$path" -TimeoutSec 180 `
-                -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' -ContentType 'application/json' `
-                -Headers @{ Accept = 'application/json, text/event-stream' }
-            $n = ([regex]::Matches([string]$r.Content, '"inputSchema"')).Count
-        } catch { $n = 0 }
-        $path = $null
-        if ($n -eq 31) { Write-Host "  ok    https://$McpHost answers your private address with the 31 tools: the copy has your account and keys" -ForegroundColor Green }
-        else { Stop-Here "https://$McpHost did not answer your private address with the 31 tools ($n). The Worker's log: cd `"$dir`"; npx wrangler tail" }
-    }
-    Write-Host 'After the switch, sign in at https://bizomat.ai/cad and look at Admin, SOLIDWORKS and History.'
 }
 
 # ----------------------------------------------------------------------------- downloads
@@ -839,50 +589,11 @@ function Publish-Installer {
     } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# ----------------------------------------------------------------------------- the switch
-
-function Show-Switch {
-    Write-Title 'The switch: bizomat.ai to Cloudflare'
-    Write-Host 'Before, every one of these:'
-    Assert-SignedIn
-    $ready = Invoke-Checks @(
-        @{ What = 'the Worker bizomat (the website) is deployed'; Test = { Test-Worker 'bizomat' } },
-        @{ What = 'the Worker bizomat-tasks is deployed'; Test = { Test-Worker 'bizomat-tasks' } },
-        @{ What = "https://$McpHost/healthz: CAD Automation answers with its data"; Test = { (Get-Code "https://$McpHost/healthz") -eq 200 } },
-        @{ What = 'bizomat.ai is still Fly (not switched yet)'; Info = $true; Test = { (Get-ServedBy 'https://bizomat.ai/') -eq 'Fly' } }
-    )
-    Write-Host ''
-    Write-Host 'Also done: move tasks -Final, then move cad, a few minutes before; secrets website; secrets mcp; publish installer'
-    Write-Host '(the Download button sends people to bizomat.ai/downloads/cad/, as the GitHub releases are private).'
-    Write-Host 'Every computer on CAD Automation 0.13 or later (it moves itself from cados.kevos.com, cados.fly.dev and'
-    Write-Host 'cad.bizomat.ai to bizomat.ai/cad). An older Companion keeps talking to Fly and gets no commands after the switch.'
-    Write-Host 'Outside Cloudflare, each listing these addresses (all on bizomat.ai, as on Fly today):'
-    Write-Host '  Google Cloud, the CAD Automation sign-in client: https://bizomat.ai/cad/auth/google/callback'
-    Write-Host '  Google Cloud, the Project Management sign-in client: https://bizomat.ai/tasks/api/auth/oauth/google/callback'
-    Write-Host '  Stripe webhook (if used): https://bizomat.ai/api/assessment/stripe-webhook'
-    Write-Host '  Turnstile widget hostnames: bizomat.ai and www.bizomat.ai'
-    Write-Host '  AI apps: new connectors at https://mcp.bizomat.ai/mcp; those made at https://bizomat.ai/cad/mcp keep working'
-    Write-Host ''
-    Write-Host 'The switch itself is yours, in the Cloudflare dashboard (this script never changes DNS):' -ForegroundColor White
-    Write-Host '  1. SSL/TLS > Overview for bizomat.ai: Full (strict).'
-    Write-Host '  2. DNS > Records for bizomat.ai: the records named bizomat.ai (A and AAAA) and www: Proxy status to Proxied'
-    Write-Host '     (orange cloud). Change nothing else (keep the MX and TXT records of info@bizomat.ai as they are).'
-    Write-Host '  3. Within a minute bizomat.ai is the Worker bizomat; run: .\cloudflare.ps1 status'
-    Write-Host '  4. Check, as after any production change: the website pages, sign-in at bizomat.ai/cad and bizomat.ai/tasks,'
-    Write-Host '     the MCP connector, a paired computer (sw_status). Smoke test: node infrastructure/smoke/smoke.mjs (gocore-website).'
-    Write-Host ''
-    Write-Host 'The way back: the same records to DNS only (grey cloud). Fly answers again at once; for Project Management also' -ForegroundColor White
-    Write-Host 'remove its maintenance file on Fly (the command move tasks -Final printed).'
-    Write-Host 'Fly stays running and untouched either way; retiring it waits for your go-ahead.'
-    if (-not $ready) { Write-Host ''; Write-Host 'Not ready yet: see the checks above.' -ForegroundColor Yellow }
-}
-
 # ----------------------------------------------------------------------------- main
 
 switch ($Command) {
     'check' { Invoke-Check }
     'status' { Show-Status }
-    'switch' { Show-Switch }
     'deploy' {
         switch ($App) {
             'mcp' { Deploy-Mcp }
@@ -891,14 +602,7 @@ switch ($Command) {
             default { Stop-Here 'deploy what? mcp, tasks or website (in that order the first time).' }
         }
     }
-    'secrets' { if ($App -eq 'website') { Set-WebsiteSecrets } elseif ($App -eq 'mcp') { Set-McpSecrets } else { Stop-Here 'secrets website or secrets mcp.' } }
+    'secrets' { if ($App -eq 'website') { Set-WebsiteSecrets } else { Stop-Here 'secrets website is the only one.' } }
     'publish' { if ($App -eq 'installer') { Publish-Installer } else { Stop-Here 'publish installer -File <msi> is the only one.' } }
-    'move' {
-        switch ($App) {
-            'tasks' { Move-Tasks }
-            'cad' { Move-Cad }
-            default { Stop-Here 'move what? tasks or cad.' }
-        }
-    }
     default { Get-Help -Detailed $PSCommandPath | Out-String -Width 120 | Write-Host }
 }

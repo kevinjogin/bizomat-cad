@@ -8,9 +8,8 @@
 # was used by an immutable release"; bridge-latest stays at 0.13.1). A build of a version already published publishes
 # nothing: bump <Version> in solidworks/Directory.Build.props for a new release (tests/test_installer.py).
 #
-# Run it by hand on main (Actions > SOLIDWORKS add-in > Run workflow) to publish a version merged with [skip ci]: while
-# production runs in the Fly app bizomat, merges that touch deploy.yml's paths carry [skip ci] so it does not deploy the
-# stopped cados app, and that skips this workflow's push run too.
+# Run it by hand on main (Actions > SOLIDWORKS add-in > Run workflow) to publish a version merged with [skip ci],
+# which skips this workflow's push run.
 name: SOLIDWORKS add-in
 
 on:
