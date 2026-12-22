@@ -1,5 +1,9 @@
 # KEVOS Bridge and Cloudflare
 
+> **Fly.io is gone (22 Dec 2026).** Both Fly apps, `bizomat` and `cados`, were deleted; everything runs on Cloudflare
+> Workers, deployed with wrangler. The live CAD Worker is `kevos-solidworks-mcp`, not the planned
+> `bizomat-mcp` named below (README.md, section 9).
+
 ## Production on Cloudflare (from November 2026)
 
 Production runs on Cloudflare, all on bizomat.ai. Two independent Workers, each deployed on its own: `bizomat` (the
@@ -13,12 +17,10 @@ website, gocore-website) and `bizomat-mcp` (CAD Automation's server, `cloudflare
 | SOLIDWORKS computers (add-in and Companion 0.13 and later) | `https://bizomat.ai/cad` | as the pages |
 | Project Management | `https://bizomat.ai/tasks` | Worker `bizomat`, which hands `/tasks` to `bizomat-tasks` |
 
-- **DNS:** `bizomat.ai` and `www.bizomat.ai` keep their records and are Proxied (the switch; turning them back to DNS
-  only is the way back to Fly). `mcp.bizomat.ai` is created by `bizomat-mcp`'s first deploy.
+- **DNS:** `bizomat.ai` and `www.bizomat.ai` keep their records and are Proxied (the switch). `mcp.bizomat.ai` is created by `bizomat-mcp`'s first deploy.
 - **TLS and edge settings:** SSL/TLS Full (strict). The cache, bot and challenge settings of section A below apply to
   the same paths.
 - **Details and limits:** `cloudflare/mcp/README.md`. The laptop runs the steps with `tools/laptop/cloudflare.ps1`.
-- **Fly:** section A below is the setup on Fly. It stays for the way back until the owner retires Fly.
 
 ## What was inspected (before the move to Cloudflare)
 
@@ -38,32 +40,18 @@ Durable Object is needed, and none is used. Cloudflare's job is the front door o
 
 Use one of these.
 
-### A. Gateway hosted on Fly (or any host) with a domain on Cloudflare (production until the move; kept for the way back)
+### A. Gateway on any host, with a domain on Cloudflare
 
-CAD Automation lives under the BIZOMAT website's address, at `https://bizomat.ai/cad` (fly.toml
-`OPENSKETCH_PUBLIC_URL`; `opensketch/canonical.py` serves the prefix). bizomat.ai is in the owner's Cloudflare account.
-Until the website's Worker serves the root of bizomat.ai, its records point (DNS only) at this Fly app, which sends
-`bizomat.ai/<page>` into `/cad`. Afterwards the record is proxied and the Worker passes `/cad/*` and the root OAuth
+CAD Automation lives under the BIZOMAT website's address, at `https://bizomat.ai/cad`
+(`OPENSKETCH_PUBLIC_URL`; `opensketch/canonical.py` serves the prefix). bizomat.ai is in the owner's Cloudflare account,
+its record is proxied and the Worker passes `/cad/*` and the root OAuth
 metadata of `/cad` (`/.well-known/oauth-protected-resource/cad/...`, `/.well-known/oauth-authorization-server/cad`,
-`/.well-known/openid-configuration/cad`) on to this app. `cados.kevos.com`, `cados.fly.dev` and `cad.bizomat.ai` are old
-hosts: pages 301 to `bizomat.ai/cad`, programs keep working there. Keep their records.
+`/.well-known/openid-configuration/cad`) on to this app. `cados.kevos.com` is an old
+host: pages 301 to `bizomat.ai/cad`, programs keep working there. Keep its record.
 
-`cados.kevos.com` itself is a CNAME to `cados.fly.dev`. Run the Domain workflow with that host name
-(its default) once `kevos.com` is in the Cloudflare account; `deploy.yml` sets `OPENSKETCH_PUBLIC_URL` to it unless the
-repository variable `PUBLIC_URL` says otherwise. If `kevos.com` is managed elsewhere, add the same two records there by
-hand (step 1 below: the CNAME and the check record Fly asks for after `fly certs add cados.kevos.com -a cados`).
+For a gateway of your own:
 
-**One click:** the workflow `.github/workflows/domain.yml` does steps 1, 2 and 3 below. Add two repository secrets
-(GitHub > the repository > Settings > Secrets and variables > Actions): `CLOUDFLARE_API_TOKEN` (Cloudflare > My
-Profile > API Tokens > Create Token > template "Edit zone DNS", zone resources: only your domain) and
-`FLY_API_TOKEN` (Fly dashboard > app `cados` > Tokens, or `fly tokens create deploy -a cados`). Then Actions > Domain >
-Run workflow, host name `bridge.<your-domain>`. It adds the DNS record (DNS only), asks Fly for the certificate, adds
-the validation record Fly asks for, sets the app's `OPENSKETCH_PUBLIC_URL`, and waits until `https://bridge.<your-domain>`
-answers. It never replaces another record unless you tick replace_existing. Afterwards set the repository variable
-`PUBLIC_URL` to the same address, so later deploys keep it. By hand:
-
-1. DNS: a CNAME `bridge.<your-domain>` to the gateway host (for Fly: `cados.fly.dev`, then `fly certs add
-   bridge.<your-domain>` and the DNS check record Fly asks for).
+1. DNS: a CNAME `bridge.<your-domain>` to the gateway host, with whatever that host needs for its certificate.
 2. Proxy on (orange cloud) or off. With the proxy on (bizomat.ai is proxied, so its Worker can serve the website):
    - SSL/TLS mode **Full (strict)**.
    - A Cache Rule: **Bypass cache** for the gateway's paths (the gateway sends `no-store`; this makes it certain). On
@@ -74,9 +62,8 @@ answers. It never replaces another record unless you tick replace_existing. Afte
      Companions are programs and cannot solve challenges.
    - Rate limiting (optional, the gateway has its own): `/v2/devices/pair/start` 20 per IP per hour; `/oauth/register`
      30 per IP per hour; `/login` 20 per IP per 10 minutes (each also under `/cad` on bizomat.ai).
-   - The proxy connects to Fly over HTTPS with the hostname's Fly certificate, which Fly renews by itself only while the
-     record points straight at Fly. Add the `_acme-challenge` CNAME that `fly certs show <hostname> -a cados` lists
-     (validation by DNS), or renewal fails behind the proxy and Cloudflare then refuses the expired certificate (526).
+   - The proxy connects to the gateway over HTTPS: keep the host's certificate for that name valid, or Cloudflare refuses
+     it (526).
    - Limits that matter and are respected: request bodies (100 MB on Free and Pro plans: the Companion uploads in
      32 MiB chunks) and the 100 s response timeout: long polls are held 25 s, and MCP answers are event streams that
      send a comment every 15 s while a tool waits for SOLIDWORKS (up to 900 s).

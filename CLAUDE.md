@@ -69,16 +69,11 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   and raw files answer 404 to everyone else. Downloads are published on bizomat.ai (`/downloads/cad/`, R2).
 - CI: `.github/workflows/tests.yml` (pytest in two jobs: main and `-m slow`; npm test; the Cloudflare Worker's
   `npm run check` in `cloudflare/mcp` on Node 22) on pull requests and
-  non-main pushes; `deploy.yml` is the only way to production (Hosting, below; owner, 16 Nov 2026): on a push to main
-  that changes what the image is built from or fly.toml, after the tests and the image's smoke test, it deploys that
-  exact image and checks it, rolling back by itself when a core check fails; `fly-status.yml` (by hand, read only)
-  checks that Fly has no deployment source for cados, so nothing deploys around it. main is protected by the ruleset
+  every push (docs-only pushes excepted). Nothing here deploys (Hosting, below). main is protected by the ruleset
   `.github/rulesets/main.json` (a pull request with the four tests.yml checks passing, no force push, no deletion, no
   bypass; applied by the owner with `gh api`, README.md section 11; `tests/test_ruleset.py`), so tests.yml runs on
   every pull request, docs-only ones included; `solidworks.yml`
-  builds and tests the add-in and keeps the zip as an artifact. `domain.yml` (run by hand, `.github/scripts/kevos-domain.sh`) gives the Fly app
-  its own address on a Cloudflare domain: DNS record, Fly certificate and validation record, OPENSKETCH_PUBLIC_URL
-  (secrets CLOUDFLARE_API_TOKEN, FLY_CADOS_TOKEN; app fixed to cados). Python pins live in requirements.txt (image) and
+  builds and tests the add-in and keeps the zip as an artifact. Python pins live in requirements.txt (image) and
   requirements-dev.txt (CI), with hashes.
 
 ## Current state (v0.8 server, BIZOMAT CAD Automation for SOLIDWORKS 0.14.0)
@@ -144,7 +139,7 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   PasswordGate refuses paths with `.`/`..` segments, `//` or a backslash (400). The first person to submit /setup (name, email, password, "Anyone can create their own account", ticked by default) owns the
   server. OPENSKETCH_PASSWORD is read only as the seed of an old owner's server-wide private address
   (`_legacy_password`). No /reset page: the owner resets people on Admin, and their own password with
-  `python -m opensketch --reset-password EMAIL` on the server (`fly ssh console`). Suspension (`accounts.set_suspended`,
+  `python -m opensketch --reset-password EMAIL` in the server's data folder. Suspension (`accounts.set_suspended`,
   Admin Suspend/Resume, `POST /api/account/users/<id>/suspend`, never the owner): `accounts.get` returns None for a
   suspended account, so sessions, OAuth tokens and refreshes, the private address, the add-in key (`swbridge.resolve`)
   and paired computers (`ACCOUNT_SUSPENDED`, 401; `devicebridge.suspend_person` closes live sessions (409 reason
@@ -366,18 +361,10 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   release record as `/downloads/cad/release.json` and as CAD's `bridge-release.json` in R2. `build.ps1`'s `release.json`
   points there too. `/download/solidworks` (signed in) redirects to OPENSKETCH_INSTALLER_URL, else serves
   `<data>/downloads/BIZOMAT-CAD-Automation-x64.msi` itself when the operator put one there (`server.local_installer`;
-  on Fly `/data/downloads/`, because bizomat.ai is still the Fly website, which has no /downloads/ route: the fallback
-  below answered 404 on 8 Nov 2026), else redirects to the published `bridge-release.json` msi_url, else
+  `/data/downloads/`), else redirects to the published `bridge-release.json` msi_url, else
   `https://bizomat.ai/downloads/cad/BIZOMAT-CAD-Automation-x64.msi`. `/download/solidworks.sha256` (the pages'
   checksum link) answers for the file on the volume, else redirects to `brand.checksum_url()`. Pages link the
   checksum (`/download/solidworks.sha256`) and support (`brand.support_url()`: the website's contact page), never GitHub.
-  Since 15 Nov 2026 (22:45 UTC) the volume holds the development-signed 0.13.1 (1,323,008 bytes, SHA-256
-  `cc8f04ecb1ee20fdcc96261ea100ef48fa03850db454f29908b032aa10c7d1a2`, signer `CB6DBE74...`), put there by
-  `.github/workflows/installer-volume.yml` (by hand, `confirm` = PLACE; inputs: the branch holding the backup, its path
-  under `backups/installer/`, SHA-256, version and signer thumbprint or `unsigned`; checked on the runner with msitools
-  and `.github/scripts/msi-signer.sh`, fetched by the Machine from that commit and checked again, swapped in with one
-  rename, the file before kept as `previous-<time>-<sha>.msi`; no restart). The development-signed 0.13.0 it replaced is
-  `/data/downloads/previous-20261115T224521Z-51b6de4152e6.msi`. `fly-status.yml` prints each installer's SHA-256.
   `tests/test_installer.py` keeps the MSI, the add-in code and the download link in step. `build.ps1` signs with a
   store certificate by thumbprint (`-CertThumbprint`/KEVOS_SIGN_THUMBPRINT, never falls back to unsigned when one is
   asked for) or a `.pfx` (CI); `-Timestamp ''` signs without a timestamp, `-NameSuffix` (sign-development passes
@@ -393,29 +380,15 @@ byte for byte the CI build's apart from the signatures, and its text files apart
 
 - Code: https://github.com/kevinjogin/bizomat-cad (since 9 Nov 2026; before that jogkev-creator/CADOS, and before that
   jogkev-creator/opensketchyz, with the same commits: those are archives, never push there; release
-  downloads are on bizomat.ai now, as the repository is private since 7 Nov 2026: see the Rules). The laptop works from
-  its own signed-in clones (`bizomat.ps1 setup`, then `git pull`); raw GitHub links do not work for a private
-  repository. GitHub Actions minutes for private repositories are limited: when they run out, every job fails at once
-  with no log (seen 7 Nov 2026), and `cloudflare.ps1` runs the repository's own checks before each deploy. The Fly app
-  below must have no GitHub repository connected (Fly dashboard > cados > Settings): **GitHub Actions' `deploy.yml` is
-  the single deployment authority** (owner, 16 Nov 2026). One was connected on 15 and 16 Nov 2026: every push to main
-  was built and deployed by Fly itself about a minute after the merge, docs-only and `[skip ci]` merges included
-  (releases v22, v24, v26, v28, v29, v31, v33 and v34; /healthz version `dev`; no tests, no preflight), before
-  deploy.yml's own release (v35 on 16 Nov: `9ec8423`). Both kinds of image were tagged `deployment-<id>`, so only the
-  version told them apart. **The owner disconnected Fly's GitHub deployment for cados on 16 Nov 2026.** Fly's API
-  (GraphQL, read only with FLY_CADOS_TOKEN) confirmed it independently, before and after the merge of #13 (b7db50e,
-  01:08 UTC): `hasDeploymentSource: false` and `deploymentSource: null` in Fly status runs 43784118963 (01:05 UTC) and
-  43784971587 (01:13 UTC). That merge changed no deploy path and made no release: v35 stayed the latest, and the
-  Machine was not restarted (last updated 00:20:46 UTC before and after). Since then `fly-status.yml` checks it on
-  every run (its last step, `.github/scripts/fly-deploy-source.sh`; `tests/test_fly_deploy_source.py`): it passes with
-  no deployment source, fails with an error naming what Fly reports when one is connected, and fails without claiming
-  anything when the answer cannot be read. It never disconnects anything (that is done by hand in the Fly dashboard),
-  never prints the token or the raw answer, and deploys nothing. deploy.yml also warns when production reports `dev`
-  and reports any release it did not make; a merge that does not deploy (docs, workflows, tests) must leave the release
-  list unchanged. The first deploy of a genuine change (the malware scanner, 19 Nov 2026) rolled back on the image check
-  (run 44623909917); after the config-digest fix (#17) it deployed by hand (run 44626760785, 00f46c2).
-- Listens on `::` (`--host ::`, `__main__.listen_sockets`: one dual-stack socket, IPv4 alone where there is no IPv6), so
-  the BIZOMAT router (Fly app `bizomat`) reaches it over Fly's private network at cados.internal:8080.
+  downloads are on bizomat.ai: see the Rules).
+- **Production runs on Cloudflare; there is no Fly.io app** (owner, 22 Dec 2026: every Fly server is deleted). The live
+  Worker is `kevos-solidworks-mcp` with one container built from this Dockerfile and the R2 bucket
+  `kevos-solidworks-data`; it is deployed with wrangler, by no workflow here, so a merge to main does not reach
+  production by itself. `cloudflare/mcp/wrangler.jsonc` still has the planned names (`bizomat-mcp`, below): bring it in
+  step before deploying from it, or it makes a second, empty server. The Fly configuration, deploy workflows, scripts and
+  data-move tools were removed on 22 Dec 2026 (they are in the git history). Never add Fly.io back without the owner's
+  approval. Notes elsewhere in this file and in docs/ about the app `cados`, its Machine or its volume are history.
+- Listens on `::` (`--host ::`, `__main__.listen_sockets`: one dual-stack socket, IPv4 alone where there is no IPv6).
 - Public address https://bizomat.ai/cad: CAD Automation lives under the BIZOMAT website's own address (the owner's
   decision: everything under bizomat.ai, /cad, /tasks, ...). `canonical.py` (outermost middleware, Host header only):
   a request under the prefix of OPENSKETCH_PUBLIC_URL is served with the prefix taken off the path and put in
@@ -438,46 +411,11 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   CF-Connecting-IP, believed only from Cloudflare's edge ranges (`auth.CLOUDFLARE_NETS`). Tests:
   `tests/test_canonical.py`, the official MCP client and a paired computer under /cad.
   Favicons (`static/favicon.svg|ico`, `ui/icon-32.png`, `ui/icon-180.png`) are the KEVOS K (drawn from the KEVOS logo;
-  kevos.com could not be fetched from the build session). Origin https://cados.fly.dev (Fly
-  app `cados`, in ams (Amsterdam), first made with Fly Launch from GitHub on 4 Nov 2026); the deploy health checks use it.
-  Deploys (owner, 16 Nov 2026): only `.github/workflows/deploy.yml`. On a push to main that changes what the image is
-  built from (Dockerfile, .dockerignore, requirements.txt, opensketch/, solidworks/ but not its tests) or fly.toml, it
-  runs the tests (tests.yml) and, beside them, builds the image once on the runner (OPENSKETCH_VERSION = the commit's
-  first 7 characters; layers of the running image reused when it was built there), smoke-tests it as a container
-  (`.github/scripts/image-smoke.sh`) and pushes it to registry.fly.io/cados:sha-<commit>. Only when both pass: the
-  preflight (`.github/scripts/fly-preflight.py`, which stops a deploy that would add, remove or resize the Machine), the
-  running image recorded, the optional secrets staged (`flyctl secrets import` on standard input, never a command line),
-  then `flyctl deploy --image` of that exact image (no build). Core checks (`.github/scripts/cados-checks.sh core`:
-  /healthz reports the commit, the Machine runs the pushed digest, MCP answers 401 with a Bearer challenge, the OAuth
-  metadata answers) deploy the recorded image again when one fails (automatic rollback) and fail the run; the checks
-  through bizomat.ai and Sign in with BIZOMAT (the token endpoint must refuse a made-up code as invalid_grant, never
-  invalid_client) fail it without a rollback. The image check passes when Fly reports the pushed manifest digest or, because Fly runs an image
-  under its own `deployment-<id>` tag with a rewritten manifest, when that manifest has the pushed image's config digest
-  (`.github/scripts/image-config.sh`, `tests/test_image_config.py`). The first deploy of a real change (19 Nov 2026, the
-  malware scanner, run 44623909917) failed only that check (the new server answered every other) and rolled back by
-  itself to 9ec8423; this was the fix. Docs, workflows, scripts, tests, the installer and backups reach main
-  without a deploy (tests/test_deploy_workflow.py keeps the paths equal to the Dockerfile's COPY lines and holds the
-  other rules). By hand (Actions > Deploy to Fly.io (cados)): `deploy` (`confirm` = `DEPLOY`), `rollback` (`image` =
-  `sha-<commit>` or a `deployment-<id>`, an image already in the registry, no build) or `build-only` (any branch: pushes
-  `check-<commit>-<run>`, deploys nothing). One deploy at a time (concurrency `deploy-cados`; of the waiting runs only
-  the newest is kept); a re-run of a live commit deploys nothing. The laptop's `bizomat.ps1 deploy cad` starts this
-  workflow with the GitHub CLI and never deploys itself. Repository secret FLY_CADOS_TOKEN, a deploy token for cados
-  only (it also pushes to the registry). It never creates an app, Machine or volume.
-  Production, read from Fly on 9 Nov 2026: one Machine in ams (Amsterdam, not Sydney), shared CPU, 2 vCPUs, 2048 MB,
-  and the 1 GB volume opensketch_data in ams; fly.toml matches it. Never add a Machine, change its size or memory, or
-  move its region without the owner's approval (a move to syd means moving the volume: a planned change of its own).
-  `fly-status.yml` (run by hand, changes nothing) prints the app's machines, volumes, secret
-  names, releases, logs and /healthz, and last checks that no repository is connected to the app in Fly (it fails if
-  one is): both need the repository secret FLY_CADOS_TOKEN (a deploy token for cados).
-  How this app and the BIZOMAT website (kevinjogin/bizomat-site, Fly app `bizomat`) work together:
+  kevos.com could not be fetched from the build session).
+  `.github/scripts/image-smoke.sh` checks a built image by hand (Docker).
+  How this app and the BIZOMAT website (kevinjogin/bizomat-site) work together:
   `docs/SITE-CAD-INTEGRATION.md`.
-  No password secret is needed on Fly (fly.toml sets OPENSKETCH_PUBLIC_URL, so a fresh server waits in setup mode);
-  an old OPENSKETCH_PASSWORD secret can be unset. The Windows PC server (`windows/`) is the other way to run it.
-- fly.toml: app `cados`, `primary_region = 'ams'`, shared-cpu-2x with 2 GB (the live Machine; it said syd and performance-1x
-  until 9 Nov 2026), always on since 14 Nov 2026 (`auto_stop_machines = "off"`, `min_machines_running = 1`), kill_timeout 15,
-  volume `opensketch_data` at /data. It was `suspend` before: bizomat.ai/cad and the computers' long polls reach it over
-  Fly's private network from the app bizomat, which does not count as traffic and cannot wake it, so it slept and
-  bizomat.ai/cad answered 502. Sleeping again needs Flycast between the router and this app.
+  No password secret is needed (OPENSKETCH_PUBLIC_URL is set, so a fresh server waits in setup mode). The Windows PC server (`windows/`) is the other way to run it.
 - `supervisor.py` (`python -m opensketch --supervise`, the image's CMD): asks /healthz every 5 s, restarts the server
   after 120 s without an answer (stacks to the log first), tells a suspended machine from a hang. With
   OPENSKETCH_PERSIST_URL it first restores the data folder from an object store and copies changes back
@@ -500,18 +438,16 @@ byte for byte the CI build's apart from the signatures, and its text files apart
   persist.py against the Worker's store). A local run of the whole stack (`wrangler dev` with Docker: Worker,
   container, local R2) passed: fail-closed 503 on an empty store, cold start about 3 s, sign-in, OAuth discovery,
   the MCP SDK client (31 tools), a stand-in Companion paired through the page with 25 s long polls and commands,
-  and sessions, computers and command history restored onto a fresh disk. Not yet deployed. `CAD_PAUSED=1` (a Worker
-  secret) answers 503 and stops a running server so a new copy of the data can go into R2. The laptop runs the move
-  with `tools/laptop/cloudflare.ps1`: check, deploy mcp|tasks|website, secrets website, move tasks|cad (-Local,
-  -Replace, -Final), switch (prints the DNS steps; DNS stays the owner's), status. It is ASCII and PS 5.1, apart from
-  bizomat.ps1.
-  The data moves from Fly with `cloudflare/mcp/scripts/move-from-fly.mjs` (prepare, then apply) before the DNS switch.
-  Secrets a Fly server may have (OPENSKETCH_PASSWORD or OPENSKETCH_MCP_TOKEN: the private address and link signature seed;
+  and sessions, computers and command history restored onto a fresh disk. `CAD_PAUSED=1` (a Worker
+  secret) answers 503 and stops a running server so a new copy of the data can go into R2.
+  `tools/laptop/cloudflare.ps1`: publish installer, check, status, deploy mcp|tasks|website, secrets website. It is ASCII
+  and PS 5.1.
+  Optional secrets (OPENSKETCH_PASSWORD or OPENSKETCH_MCP_TOKEN: the private address and link signature seed;
   OPENSKETCH_KEY_SECRET; GOOGLE_CLIENT_ID/SECRET; OPENSKETCH_ADDIN_URL) are passed to the container when set as Worker
-  secrets (`settings.ts` PASSED); `cloudflare.ps1 secrets mcp` copies them from the Fly Machine unseen. Readiness
-  rehearsal (7 Nov 2026): the production image seeded over HTTP, `move cad -Local`, the restored stack behind the website
+  secrets (`settings.ts` PASSED). Readiness
+  rehearsal (7 Nov 2026): the production image seeded over HTTP, its data restored into a local R2, the stack behind the website
   Worker over https: same accounts, settings, OAuth grants, private address, add-in key, paired computer and history as
-  Fly; every tool; a 150 s call with a keep-alive every 15 s (gocore-website docs/BIZOMAT-CLOUDFLARE-MIGRATION.md).
+  the server it came from; every tool; a 150 s call with a keep-alive every 15 s (gocore-website docs/BIZOMAT-CLOUDFLARE-MIGRATION.md).
 - `cadworker.py`: CAD in worker processes, one per person and kind, at most OPENSKETCH_CAD_LANES (3) live, one place
   kept for the owner, idle ones stop after 15 min, workers over 800 MB replaced. `OPENSKETCH_CAD_WORKERS=0` runs in
   threads (tests/conftest.py sets it), so `tests/test_cadworker.py` imports every module first in a fresh process and

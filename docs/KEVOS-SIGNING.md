@@ -57,9 +57,8 @@ March 2026); check its current country list before relying on it.
    back to unsigned. Check each file with `signtool verify /pa /v`. The token's PIN is typed by the person signing; no
    key, PIN or password goes into the repository, a commit or a log.
 2. Back up the signed MSI under `backups/installer/` on a branch (as for the development-signed 0.13.1), then run
-   `installer-volume.yml` with `signer` = the new thumbprint: it checks the signature and puts the file where Download
-   for SOLIDWORKS serves it. `tools/laptop/cloudflare.ps1 publish installer` puts it on bizomat.ai/downloads once the
-   website has R2 read access.
+   `tools/laptop/cloudflare.ps1 publish installer -File <msi>`: it puts it on bizomat.ai/downloads with its checksum and
+   release record.
 3. The Companion's updater installs only an MSI from the same publisher as the one installed. The first commercially
    signed release has a new publisher, so computers with a development-signed build install it once by hand (the MSI
    upgrades in place); updates after that work by themselves.

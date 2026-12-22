@@ -1,5 +1,10 @@
 # How BIZOMAT Site and BIZOMAT CAD work together
 
+> **Fly.io is gone (22 Dec 2026).** Both Fly apps, `bizomat` and `cados`, were deleted; everything runs on Cloudflare
+> Workers, deployed with wrangler. Below, the Fly apps, regions, Machines, volumes, deploy workflows and `fly`
+> commands are history. The contracts still hold: the paths (section 2), addresses (3), brand (4), the CAD copy (5),
+> downloads (6) and the sign-in client (8), whose settings are now Worker secrets of the same names.
+
 The same file is kept in both repositories: `kevinjogin/bizomat-site` and `kevinjogin/bizomat-cad`
 (`docs/SITE-CAD-INTEGRATION.md`). Change it in both, in the same week, when a contract below changes.
 
