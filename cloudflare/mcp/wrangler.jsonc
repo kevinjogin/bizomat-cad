@@ -17,7 +17,7 @@
       "class_name": "CadServer",
       "image": "../../Dockerfile",
       "image_build_context": "../..",
-      // 1 vCPU, 6 GiB, 12 GB disk: the closest to the Fly machine it replaces (one dedicated core, 2 GB)
+      // 1 vCPU, 6 GiB, 12 GB disk: the kernel's worker processes use about 400 MB each
       "instance_type": "standard-2",
       // one instance: live sessions with the computers are in memory, and the server is its data's only writer
       "max_instances": 1
@@ -34,7 +34,7 @@
     "OPENSKETCH_PUBLIC_URL": "https://bizomat.ai/cad",
     "OPENSKETCH_MCP_URL": "https://mcp.bizomat.ai/mcp",
     // cados.kevos.com and cad.bizomat.ai: earlier addresses, for connectors and computers set up with them if their DNS
-    // is ever pointed here (cados.fly.dev is Fly's own name: it can only reach Fly)
+    // is ever pointed here
     "OPENSKETCH_REDIRECT_HOSTS": "mcp.bizomat.ai,cados.kevos.com,cad.bizomat.ai"
   }
 }

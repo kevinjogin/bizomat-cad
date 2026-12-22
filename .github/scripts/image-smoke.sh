@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Smoke test of a built CAD image, before it may be pushed or deployed (.github/workflows/deploy.yml, job "image").
-# It starts the image the way Fly runs it (an empty /data, the public address and the old hosts of fly.toml) and checks
+# Smoke test of a built CAD image, run by hand before it is deployed (no workflow runs it).
+# It starts the image with an empty /data, the public address and the old hosts (cloudflare/mcp/wrangler.jsonc) and checks
 # what production must also answer: the version, MCP refusing a request without a token, the OAuth metadata, the public
 # product page, the installer download behind sign-in, the old host's redirect, and the add-in package in the image.
 # A fresh /data has no account, so the server waits in setup mode, as a new server would.
@@ -32,7 +32,7 @@ check "the image holds the add-in package (static/downloads/OpenSketch-SOLIDWORK
 
 docker run -d --name "$name" -p "127.0.0.1:$port:8080" -v "$data:/data" \
   -e OPENSKETCH_PUBLIC_URL=https://bizomat.ai/cad \
-  -e OPENSKETCH_REDIRECT_HOSTS=cados.fly.dev,cados.kevos.com,cad.bizomat.ai \
+  -e OPENSKETCH_REDIRECT_HOSTS=cados.kevos.com,cad.bizomat.ai \
   "$image" > /dev/null
 base="http://127.0.0.1:$port"
 
@@ -71,9 +71,9 @@ read -r st loc < <(ask location "${public[@]}" "$base/cad/download/solidworks")
 download_gated() { [[ "$st" =~ ^30[1237]$ ]] && [[ "$loc" == */cad/login* || "$loc" == */cad/setup* ]]; }
 check "the installer download needs sign-in (/cad/download/solidworks: $st to ${loc:-nowhere})" download_gated
 
-read -r st loc < <(ask location -H "Host: cados.fly.dev" "$base/overview")
+read -r st loc < <(ask location -H "Host: cados.kevos.com" "$base/overview")
 old_host_ok() { [ "$st" = 301 ] && [[ "$loc" == https://bizomat.ai/cad/overview* ]]; }
-check "an old host sends pages to bizomat.ai/cad (cados.fly.dev/overview: $st to ${loc:-nowhere})" old_host_ok
+check "an old host sends pages to bizomat.ai/cad (cados.kevos.com/overview: $st to ${loc:-nowhere})" old_host_ok
 
 if [ "$fails" -gt 0 ]; then
   echo "$fails smoke check(s) failed. The container's log: $log"

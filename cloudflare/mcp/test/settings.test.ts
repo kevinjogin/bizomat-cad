@@ -1,7 +1,7 @@
 // What the Worker hands the container: its environment, and the answer while it cannot start.
 import { describe, expect, it } from 'vitest';
 import { PERSIST_HOST } from '../src/persist';
-import { forServer, FROM_FLY, isPaused, PASSED, PAUSED_DETAIL, serverEnv, unavailable, WORKER_HEALTH } from '../src/settings';
+import { forServer, isPaused, PASSED, PAUSED_DETAIL, serverEnv, unavailable, WORKER_HEALTH } from '../src/settings';
 
 describe('server environment', () => {
   it('always points the server at the data store and the edge address header', () => {
@@ -34,12 +34,11 @@ describe('server environment', () => {
     expect(Object.keys(env).every((k) => k.startsWith('OPENSKETCH_'))).toBe(true);
   });
 
-  it('passes the secrets a Fly server may have, when they are set as Worker secrets', () => {
+  it('passes the optional secrets, when they are set as Worker secrets', () => {
     const env = serverEnv({ OPENSKETCH_PASSWORD: 'seed', OPENSKETCH_KEY_SECRET: 'k', GOOGLE_CLIENT_ID: 'id',
       GOOGLE_CLIENT_SECRET: 's', OPENSKETCH_MCP_TOKEN: 't', OPENSKETCH_ADDIN_URL: 'https://bizomat.ai/x' });
     expect(env).toMatchObject({ OPENSKETCH_PASSWORD: 'seed', OPENSKETCH_KEY_SECRET: 'k', GOOGLE_CLIENT_ID: 'id',
       GOOGLE_CLIENT_SECRET: 's', OPENSKETCH_MCP_TOKEN: 't', OPENSKETCH_ADDIN_URL: 'https://bizomat.ai/x' });
-    for (const k of FROM_FLY) expect(PASSED).toContain(k);
   });
 
   it('does not let a passed setting replace the data store or the address header', () => {

@@ -33,7 +33,7 @@ jobs:
           cat /tmp/x1.pem /tmp/x2.pem > /tmp/old-roots.pem
           echo "ISRG roots in this runner's store:"
           openssl crl2pkcs7 -nocrl -certfile /etc/ssl/certs/ca-certificates.crt | openssl pkcs7 -print_certs -noout | grep -o 'CN *= *ISRG[^,]*' | sort -u || true
-          for host in bizomat.ai bizomat.fly.dev cados.fly.dev cados.kevos.com kevos.com; do
+          for host in bizomat.ai cados.kevos.com kevos.com; do
             echo "::group::$host"
             for alg in ecdsa rsa; do
               if [ "$alg" = ecdsa ]; then sig='ecdsa_secp256r1_sha256:ecdsa_secp384r1_sha384'; else sig='rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pkcs1_sha256'; fi

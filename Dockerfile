@@ -1,4 +1,4 @@
-# OpenSketch server image (used by Fly.io; any Docker host works).
+# OpenSketch server image (the Cloudflare Container of cloudflare/mcp is built from it; any Docker host works).
 #
 #   docker build -t opensketch .
 #   docker run -p 8080:8080 -e OPENSKETCH_PASSWORD=... -v opensketch-data:/data opensketch
@@ -48,10 +48,10 @@ RUN python -c "import build123d, opensketch.server; print('OpenSketch ready')"
 ARG OPENSKETCH_VERSION=dev
 ENV OPENSKETCH_VERSION=${OPENSKETCH_VERSION}
 
-# runs as root inside the container: Fly mounts the /data volume owned by root
+# runs as root inside the container: a mounted /data volume is owned by root
 RUN mkdir -p /data
 EXPOSE 8080
 # --supervise: a small parent process asks the server for /healthz every 5 s and restarts it when it stops answering
 # for 2 minutes (OPENSKETCH_HANG_SECONDS) or exits; the hung server's thread stacks go to the log first
-# --host :: : IPv4 and IPv6, so the BIZOMAT router reaches it over Fly's private network (cados.internal, IPv6)
+# --host :: : IPv4 and IPv6, so it answers on whichever the host uses
 CMD ["python", "-m", "opensketch", "--host", "::", "--port", "8080", "--no-browser", "--supervise"]
